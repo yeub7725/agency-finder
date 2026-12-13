@@ -640,7 +640,7 @@
                     <span style="font-size: 13px; font-weight: 900;">월 <b id="calc-conv-example" style="color:var(--gov-blue); font-size:15px;">-</b></span>
                 </div>
                 
-                <div id="calc-conv-detail-formula" style="font-size: 11px; color: #94a3b8; text-align: right; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <div id="calc-conv-detail-formula" style="font-size: 10px; color: #94a3b8; text-align: right; letter-spacing: -0.6px; white-space: nowrap;">
                     </div>
                 
             </div>
@@ -1508,6 +1508,16 @@ function showCategoryContent(contentId, clickedButton) {
                 });
             }
 
+            // 글자는 그대로 두고, 한 줄에 다 들어갈 때까지 글자 크기만 조금씩 줄여요 (11px → 최소 8px)
+            function fitOneLine(el) {
+                let size = 11;
+                el.style.fontSize = size + 'px';
+                while (el.clientWidth > 0 && el.scrollWidth > el.clientWidth && size > 8) {
+                    size -= 0.25;
+                    el.style.fontSize = size + 'px';
+                }
+            }
+
             function updateCalculator() {
                 let depositVal = parseInt(depositInputLocal.value.replace(/,/g, '')) || 0;
                 let rentVal = parseInt(rentInputLocal.value.replace(/,/g, '')) || 0;
@@ -1568,15 +1578,15 @@ let formulaStr = "";
                 document.getElementById("calc-conv-example").innerText = Math.floor(monthlyAdd).toLocaleString() + "원";
                 
             
-                // 한 줄로: 실제 숫자를 넣은 식 (전환율을 고르는 규칙은 위 '적용 전환율' 아래에 있어요)
-                const rateTxt = Number(conversionRate.toFixed(2));
-                const amtTxt = convDepVal > 0 ? convDepVal.toLocaleString() + "만 원" : "전환 금액";
-                const detailFormulaText = `${amtTxt} × 연 ${rateTxt}% ÷ 12개월`;
+                let detailFormulaText = "";
+                if (!isCom) {
+                    detailFormulaText = "전환할 금액 X (한국은행 기준금리+대통령령(2%) or 10% 중 작은 것) / 12";
+                } else {
+                    detailFormulaText = "전환할 금액 X (한국은행 기준금리×대통령령(4.5배) or 12% 작은 것) / 12";
+                }
                 const detailEl = document.getElementById("calc-conv-detail-formula");
                 detailEl.innerText = detailFormulaText;
-                detailEl.title = isCom
-                    ? "전환 금액 × (기준금리×4.5배와 연 12% 중 낮은 비율) ÷ 12"
-                    : "전환 금액 × (기준금리+연 2%와 연 10% 중 낮은 비율) ÷ 12";
+                fitOneLine(detailEl);
             } 
 
             depositInputLocal.addEventListener("input", updateCalculator);

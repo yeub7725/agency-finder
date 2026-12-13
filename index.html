@@ -42,8 +42,15 @@
             background: white; z-index: 9999; display: none; box-sizing: border-box; 
             box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
         }
-        .search-item { padding: 10px 15px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 14px; text-align: left; color: #333; }
-        .search-item:hover, .search-item.active { background-color: #f0f7ff !important; font-weight: 700; color: var(--gov-blue); }
+        #addressList { max-height: 380px; overflow-y: auto; }
+        .search-item { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 14px; text-align: left; color: #333; }
+        .search-item:hover, .search-item.active { background-color: #f0f7ff !important; }
+        .si-title { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.35; }
+        .si-title b.hl, .si-line b.hl { color: var(--gov-blue); }
+        .si-cat { font-size: 12px; font-weight: 400; color: #94a3b8; margin-left: 6px; }
+        .si-line { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 12px; color: #64748b; line-height: 1.35; }
+        .si-badge { flex-shrink: 0; font-size: 10px; line-height: 14px; padding: 0 4px; border: 1px solid #cbd5e1; border-radius: 3px; color: #64748b; background: #fff; }
+        .search-empty { padding: 12px; font-size: 13px; color: #94a3b8; text-align: left; }
         .search-item:last-child { border-bottom: none; }
 
         .date-container { flex: 1; display: flex; align-items: center; justify-content: center; background: #fff; height: 100%; }
@@ -1058,40 +1065,142 @@ dateInputs.forEach((input, idx) => {
     });
 });
 
+// 11 주소 목록: 카카오맵처럼 주소 검색 + 장소(건물·가게 이름) 검색을 함께 보여주기
+let searchSeq = 0;
+
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// 검색어와 같은 글자를 굵게
+function highlightText(text, keyword) {
+    let html = escapeHtml(text);
+    const words = keyword.split(/\s+/).filter(w => w.length >= 1).map(escapeHtml)
+        .sort((a, b) => b.length - a.length);
+    if (!words.length) return html;
+    const re = new RegExp('(' + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+    return html.replace(re, '<b class="hl">$1</b>');
+}
+
+// 카카오 결과를 한 모양으로 맞추기
+function normalizeAddressResult(r) {
+    const road = r.road_address;
+    const jibun = r.address;
+    const roadName = road ? road.address_name : '';
+    const jibunName = jibun ? jibun.address_name : '';
+    return {
+        kind: 'addr',
+        title: (road && road.building_name) ? road.building_name : (roadName || jibunName || r.address_name),
+        category: '',
+        road: roadName,
+        jibun: jibunName,
+        address_name: jibunName || roadName || r.address_name,
+        display: roadName || jibunName || r.address_name,
+        x: r.x, y: r.y,
+        raw: r
+    };
+}
+function normalizePlaceResult(p) {
+    const cat = p.category_group_name || (p.category_name ? p.category_name.split('>').pop().trim() : '');
+    return {
+        kind: 'place',
+        title: p.place_name,
+        category: cat,
+        road: p.road_address_name || '',
+        jibun: p.address_name || '',
+        address_name: p.address_name || p.road_address_name,
+        display: p.road_address_name || p.address_name,
+        x: p.x, y: p.y,
+        raw: p
+    };
+}
+
+// 주소 결과 먼저, 그다음 장소. 같은 주소·같은 이름은 한 번만
+function mergeSearchResults(addrResults, placeResults) {
+    const out = [], seen = new Set();
+    const push = it => {
+        const key = it.title + '|' + (it.jibun || it.road);
+        if (!it.address_name || seen.has(key)) return;
+        seen.add(key); out.push(it);
+    };
+    (addrResults || []).slice(0, 5).forEach(r => push(normalizeAddressResult(r)));
+    (placeResults || []).slice(0, 10).forEach(p => push(normalizePlaceResult(p)));
+    return out;
+}
+
+function renderSearchItem(it, keyword) {
+    const lines = [];
+    const sameAsTitle = t => t === it.title;
+    if (it.road && !sameAsTitle(it.road)) lines.push(`<div class="si-line"><span class="si-badge">도로명</span><span>${highlightText(it.road, keyword)}</span></div>`);
+    if (it.jibun && !sameAsTitle(it.jibun)) lines.push(`<div class="si-line"><span class="si-badge">지번</span><span>${highlightText(it.jibun, keyword)}</span></div>`);
+    const cat = it.category ? `<span class="si-cat">${escapeHtml(it.category)}</span>` : '';
+    return `<div class="si-title">${highlightText(it.title, keyword)}${cat}</div>${lines.join('')}`;
+}
+
+function setActiveItem(idx) {
+    const items = addressList.getElementsByClassName('search-item');
+    Array.from(items).forEach((el, i) => el.classList.toggle('active', i === idx));
+    if (items[idx] && items[idx].scrollIntoView) items[idx].scrollIntoView({ block: 'nearest' });
+}
+
+function showSearchResults(list, keyword) {
+    currentAddressResults = list;
+    focusedIndex = -1;
+    addressList.innerHTML = '';
+    addressList.style.display = 'block';
+    if (!list.length) {
+        addressList.innerHTML = '<div class="search-empty">검색 결과가 없어요. 도로명이나 동 이름, 건물 이름으로 찾아보세요.</div>';
+        return;
+    }
+    list.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.className = 'search-item';
+        div.innerHTML = renderSearchItem(it, keyword);
+        div.onmouseenter = () => { focusedIndex = idx; setActiveItem(idx); };
+        div.onmousedown = (e) => { e.preventDefault(); selectItem(it); };
+        addressList.appendChild(div);
+    });
+}
+
 function searchAddress() {
     const keyword = keywordInput.value.trim();
     if (isNavigating || !keyword || keyword === lastSearchKeyword) return;
-    if (keyword.length < 2) { addressList.style.display = "none"; return; }
-    const geocoder = new kakao.maps.services.Geocoder();
-    geocoder.addressSearch(keyword, function(result, status) {
-        if (status === kakao.maps.services.Status.OK) {
-            currentAddressResults = result;
-            addressList.innerHTML = "";
-            addressList.style.display = "block";
-            focusedIndex = -1;
-            result.forEach((item, idx) => {
-                const div = document.createElement("div");
-                div.className = "search-item";
-                div.innerText = item.address_name;
-                
-                div.onmouseenter = () => {
-                    focusedIndex = idx;
-                    Array.from(addressList.children).forEach((child, i) => {
-                        child.classList.toggle("active", i === focusedIndex);
-                    });
-                };
+    if (keyword.length < 2) { addressList.style.display = 'none'; return; }
+    const seq = ++searchSeq;
+    const S = kakao.maps.services;
+    const geocoder = new S.Geocoder();
+    const places = new S.Places();
+    let addrRes = null, placeRes = null;
+    const done = () => {
+        if (addrRes === null || placeRes === null) return;
+        if (seq !== searchSeq || keywordInput.value.trim() !== keyword) return; // 늦게 온 옛 결과는 버림
+        showSearchResults(mergeSearchResults(addrRes, placeRes), keyword);
+    };
+    geocoder.addressSearch(keyword, (result, status) => {
+        addrRes = status === S.Status.OK ? result : [];
+        done();
+    }, { size: 10 });
+    places.keywordSearch(keyword, (result, status) => {
+        placeRes = status === S.Status.OK ? result : [];
+        done();
+    }, { size: 10 });
+}
 
-                div.onmousedown = (e) => { e.preventDefault(); selectItem(item); };
-                addressList.appendChild(div);
-            });
-        }
-    });
+// 장소 결과는 지역 정보가 없어서 좌표로 법정동·행정동을 찾음
+function regionFromRegionCode(result) {
+    const b = result.find(r => r.region_type === 'B') || result[0];
+    const h = result.find(r => r.region_type === 'H');
+    if (!b) return null;
+    const dongs = [];
+    if (b.region_3depth_name) dongs.push(b.region_3depth_name.split(' ')[0]);
+    if (h && h.region_3depth_name) dongs.push(h.region_3depth_name);
+    return { sido: normalizeSido(b.region_1depth_name), sgg: (b.region_2depth_name || '').split(' ')[0], dongs };
 }
 function selectItem(item) {
     if (!item) return;
+    if (!item.kind) item = normalizeAddressResult(item); // 예전 모양 결과도 받기
     addressList.style.display = "none";
-    keywordInput.value = item.address_name;
-    lastSearchKeyword = item.address_name;
+    keywordInput.value = item.display;
+    lastSearchKeyword = item.display;
     
   
     document.getElementById("rec-section").style.display = "none";
@@ -1109,9 +1218,20 @@ document.getElementById('category-container').style.display = 'block';
     findNearest(parseFloat(item.y), parseFloat(item.x), item.address_name);
 
     // 최우선변제 박스(7)에서 쓸 지역 정보
-    selectedRegion = regionFromKakao(item);
-    selectedAddressName = item.address_name;
-    analyzePriorityRepayment();
+    selectedAddressName = item.display;
+    if (item.kind === 'addr') {
+        selectedRegion = regionFromKakao(item.raw);
+        analyzePriorityRepayment();
+    } else {
+        selectedRegion = regionFromText(item.jibun || item.road); // 좌표로 지역을 찾는 동안은 지번 주소 글자로 계산
+        analyzePriorityRepayment();
+        const picked = item;
+        new kakao.maps.services.Geocoder().coord2RegionCode(item.x, item.y, (result, status) => {
+            if (status !== kakao.maps.services.Status.OK || selectedAddressName !== picked.display) return;
+            selectedRegion = regionFromRegionCode(result);
+            analyzePriorityRepayment();
+        });
+    }
 }
 
 function getDistance(lat1, lon1, lat2, lon2) {
@@ -1175,16 +1295,19 @@ keywordInput.addEventListener("keydown", (e) => {
             focusedIndex = (focusedIndex - 1 + items.length) % items.length;
         }
 
-        Array.from(items).forEach((item, i) => {
-            item.classList.toggle("active", i === focusedIndex);
-        });
+        setActiveItem(focusedIndex);
         
         if(focusedIndex > -1) {
-            keywordInput.value = currentAddressResults[focusedIndex].address_name;
+            keywordInput.value = currentAddressResults[focusedIndex].display;
         }
+    }
+    if (e.key === "Escape") {
+        addressList.style.display = "none";
+        focusedIndex = -1;
     }
     if (e.key === "Enter") {
         e.preventDefault();
+        if (items.length === 0 || addressList.style.display === "none") return;
         if (focusedIndex > -1 && currentAddressResults[focusedIndex]) {
             selectItem(currentAddressResults[focusedIndex]);
         } else if (items.length > 0) {

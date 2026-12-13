@@ -37,6 +37,8 @@
         
         .search-header { padding: 15px 20px 20px 20px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; position: relative; z-index: 1000; }
         h1 { font-size: 1.15rem; margin: 0; color: var(--ci-navy); font-weight: 800; letter-spacing: -0.4px; }
+        #site-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; line-height: 1.15; }
+        #site-title .t-brand { color: var(--ci-blue); font-weight: 900; }
         .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -8px 0 8px 0; }
         .home-logo { display: inline-flex; flex-shrink: 0; border-radius: 50%; line-height: 0; outline: none; -webkit-tap-highlight-color: transparent; }
         .home-logo img { width: 46px; height: 46px; display: block; }
@@ -155,8 +157,16 @@
         
         .timeline-node { width: 2px; height: 12px; background: var(--gov-blue); position: relative; flex-shrink: 0; }
         .timeline-segment { height: 2px; background: var(--gov-blue); transition: all 0.3s ease; position: relative; }
-        .timeline-segment.past { flex: 1; opacity: 0.3; }
-        .timeline-segment.future { flex: 1; opacity: 0.3; }
+        /* 지난·앞으로 구간은 연한 선 (안에 그린 지난 의사표시 표시는 흐려지지 않게 투명도 대신 연한 색) */
+        .timeline-segment.past { flex: 1; background: rgba(0,44,118,0.28); }
+        .timeline-segment.future { flex: 1; background: rgba(0,44,118,0.28); }
+        .timeline-segment.past .timeline-tick-1yr, .timeline-segment.future .timeline-tick-1yr { opacity: 0.35; }
+        .notice-box.past-notice { background: repeating-linear-gradient(45deg, rgba(0,144,201,0.22), rgba(0,144,201,0.22) 3px, transparent 3px, transparent 6px); border: 1px solid rgba(0,144,201,0.6); height: 12px; top: -5px; z-index: 4; }
+        .past-notice-num { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--ci-blue); white-space: nowrap; }
+        .detail-row.past-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+        .detail-badge.blue { background: rgba(0,144,201,0.12); color: var(--ci-blue); font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-right: 4px; font-size: 12px; }
+        .past-chip { font-size: 11.5px; font-weight: 700; color: var(--ci-gray); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+        .past-chip b { color: var(--ci-blue); margin-right: 3px; }
         .timeline-segment.current { flex: 6; opacity: 1; }
 
       .timeline-tick-1yr {
@@ -362,16 +372,18 @@
 
 .info-panel { display: none; }
 #kmap { width: 100%; height: clamp(420px, 66vh, 680px); border: 1px solid var(--line); border-radius: 4px; box-sizing: border-box; }
-.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 8px; }
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 6px; }
+#map-head { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
 .map-info { font-size: 13px; color: #334155; line-height: 1.5; word-break: keep-all; }
 #calc-col { flex: 0 0 340px; width: 340px; display: flex; flex-direction: column; gap: 12px; }
 .map-side { display: none; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ci-teal); border-radius: 0 6px 6px 0; padding: 10px 12px; box-sizing: border-box; }
 .map-side-title { font-size: 13px; font-weight: 900; color: var(--gov-blue); margin-bottom: 4px; }
-.map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 2px 0 0; }
-.lg-item { display: inline-flex; align-items: center; gap: 5px; }
-.lg-item i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; opacity: 0.45; border: 1px solid #cbd5e1; }
+.map-legend { display: flex; flex-wrap: nowrap; gap: 0.5em 1.1em; font-size: 12px; color: #334155; padding: 2px 0 0; white-space: nowrap; overflow: hidden; }
+.map-legend.wrap-ok { flex-wrap: wrap; white-space: normal; }
+.lg-item { display: inline-flex; align-items: center; gap: 0.4em; flex-shrink: 0; }
+.lg-item i { display: inline-block; width: 1.15em; height: 1.15em; flex-shrink: 0; border-radius: 2px; opacity: 0.45; border: 1px solid #cbd5e1; }
 .lg-item i.lg-dash { background: transparent; border: 1.5px dashed #6b7280; opacity: 1; }
-.lg-law { font-weight: 600; color: #334155; }
+.lg-law { font-weight: 600; color: #334155; flex-shrink: 0; }
 .lg-wait { color: #64748b; }
 .ask-head { font-size: 15px; font-weight: 900; color: var(--gov-blue); margin-bottom: 8px; }
 .ask-sub { font-size: 12px; font-weight: 500; color: #64748b; margin-left: 6px; }
@@ -486,7 +498,7 @@
     <div id="sidebar-search">
         <div class="search-header">
             <div class="title-row">
-                <h1>사업운영2부 분쟁조정지원팀</h1>
+                <h1 id="site-title"><span class="t-brand">REBP</span> 사업운영2부 분쟁조정지원팀</h1>
                 <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="logo-emblem.png" alt="알이비파트너스(주)" width="46" height="46"></a>
             </div>
 
@@ -579,6 +591,10 @@
 <div id="right-pane">
 <div id="top-row">
         <div id="timeline-container">
+    
+    <div style="display: flex; align-items: flex-start; gap: 20px; width: 100%;">
+        
+        <div style="flex: 1; min-width: 0;">
     <div class="contract-settings">
         <label><input type="radio" name="bldgType" value="house" checked> 주택</label>
         <label><input type="radio" name="bldgType" value="com"> 상가 (최대 10년)</label>
@@ -588,18 +604,14 @@
             <span style="font-size:12px; color:#64748b;">년</span>
         </div>
     </div>
-    
-    <div style="display: flex; align-items: flex-start; gap: 20px; width: 100%;">
-        
-        <div style="flex: 1; min-width: 0;">
             <div id="date-visual-line"></div>
             <div id="notice-detail-info"></div>
         </div>
 
-<div id="priority-repayment-container" class="priority-box" style="display: none; width: 360px; margin-top: -60px; flex-shrink: 0; padding: 2px 10px 10px 10px; height: auto !important; min-height: max-content; box-sizing: border-box;">
+<div id="priority-repayment-container" class="priority-box" style="display: none; width: 360px; margin-top: 0; flex-shrink: 0; padding: 0 10px 10px 10px; height: auto !important; min-height: max-content; box-sizing: border-box;">
             
     <div class="priority-content" style="margin-top: 0;">
-        <div class="calc-row" id="calc-converted-deposit" style="display: none; padding: 2px 0;">
+        <div class="calc-row" id="calc-converted-deposit" style="display: none; padding: 0 0 2px;">
             <span>환산보증금</span>
             <span class="highlight">0원</span>
         </div>
@@ -1137,6 +1149,9 @@ function renderAdvancedTimeline(startDate) {
     }
 
     const totalNodes = dates.length;
+    // 지난 갱신 때마다 있었던 의사표시 기간 (만료 6개월 전 ~ 주택 2개월·상가 1개월 전)
+    const pastNotices = [];
+    const circled = n => '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.charAt(n - 1) || ('(' + n + ')');
 
     for (let i = 0; i < totalNodes; i++) {
         let node = document.createElement('div');
@@ -1220,6 +1235,25 @@ function renderAdvancedTimeline(startDate) {
 
             } else if (i < activeIndex) {
                 segment.classList.add('past');
+                let pEnd = dates[i+1];
+                let pStart = dates[i];
+                let nStart = new Date(pEnd); nStart.setMonth(nStart.getMonth() - 6);
+                let nEnd = new Date(pEnd); nEnd.setMonth(nEnd.getMonth() - noticeEndMonth);
+                let tMs = pEnd.getTime() - pStart.getTime();
+                if (tMs > 0) {
+                    let num = pastNotices.length + 1;
+                    pastNotices.push({ num, start: nStart, end: nEnd });
+                    let pb = document.createElement('div');
+                    pb.className = 'notice-box past-notice';
+                    pb.style.left = `${Math.max(0, (nStart.getTime() - pStart.getTime()) / tMs * 100)}%`;
+                    pb.style.width = `${(nEnd.getTime() - Math.max(nStart.getTime(), pStart.getTime())) / tMs * 100}%`;
+                    pb.title = `지난 의사표시 기간 ${formatDate(nStart)} ~ ${formatDate(nEnd)}`;
+                    let pn = document.createElement('div');
+                    pn.className = 'past-notice-num';
+                    pn.innerText = circled(num);
+                    pb.appendChild(pn);
+                    segment.appendChild(pb);
+                }
             } else {
                 segment.classList.add('future');
             }
@@ -1238,6 +1272,12 @@ function renderAdvancedTimeline(startDate) {
 
             visualLine.appendChild(segment);
         }
+    }
+
+    if (pastNotices.length) {
+        detailInfoBox.style.display = "block";
+        const chips = pastNotices.map(p => `<span class="past-chip"><b>${circled(p.num)}</b>${formatDate(p.start)} ~ ${formatDate(p.end)}</span>`).join('');
+        detailInfoBox.insertAdjacentHTML('beforeend', `<div class="detail-row past-row"><span class="detail-badge blue">지난 의사표시 기간</span>${chips}</div>`);
     }
 }
 
@@ -1527,6 +1567,42 @@ document.addEventListener("click", (e) => {
     if (!e.target.closest('.search-row')) addressList.style.display = "none";
 });
    
+// 글자는 하나도 빼지 않고, 한 줄에 들어갈 때까지 글자 크기 → 자간 순서로 줄여요.
+// 가장 작게 해도 안 들어가면 그때만 줄을 바꿔요(내용이 잘리지 않게).
+function fitLine(el, maxPx, minPx) {
+    if (!el || !el.clientWidth) return;
+    el.classList.remove('wrap-ok');
+    el.style.whiteSpace = 'nowrap';
+    el.style.letterSpacing = '';
+    let size = maxPx;
+    el.style.fontSize = size + 'px';
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > minPx) { size -= 0.25; el.style.fontSize = size + 'px'; }
+    let ls = 0;
+    while (el.scrollWidth > el.clientWidth + 0.5 && ls > -0.8) { ls -= 0.1; el.style.letterSpacing = ls.toFixed(1) + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 0.5) { el.style.whiteSpace = 'normal'; el.classList.add('wrap-ok'); }
+}
+// 제목은 거꾸로: 칸이 빌 때까지 키우되 넘치지 않게
+function fitTitle() {
+    const el = document.getElementById('site-title');
+    if (!el || !el.clientWidth) return;
+    let lo = 14, hi = 40;
+    while (hi - lo > 0.25) {
+        const mid = (lo + hi) / 2;
+        el.style.fontSize = mid + 'px';
+        if (el.scrollWidth > el.clientWidth) hi = mid; else lo = mid;
+    }
+    el.style.fontSize = lo + 'px';
+}
+function fitMapTexts() {
+    fitLine(document.getElementById('map-head'), 13, 9);
+    fitLine(document.getElementById('map-legend'), 12, 8);
+}
+window.addEventListener('resize', function() { fitTitle(); fitMapTexts(); });
+document.addEventListener('DOMContentLoaded', function() {
+    fitTitle();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+});
+
 // 지도 안내 칸(계산기 아래)은 지도 탭이 보일 때만 보여요
 function syncMapSide() {
     const side = document.getElementById('map-side');
@@ -2121,6 +2197,7 @@ const MapView = (() => {
         document.getElementById('map-head').innerText = '최우선변제 지도 · 색칠 꺼짐';
         document.getElementById('map-info').innerText = '주소를 검색하면 기관까지 직선과 거리가 나와요.';
         document.getElementById('map-legend').innerHTML = `<span class="lg-wait">${escapeHtml(msg)}</span>`;
+        fitMapTexts();
     }
 
     function modeFor(level) { return level >= 11 ? 'sido' : (level >= 8 ? 'sgg' : 'dong'); }
@@ -2188,6 +2265,7 @@ const MapView = (() => {
         if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
         if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 달라요 (확대하면 동별로 보여요)</span>`);
         el.innerHTML = items.join('');
+        fitMapTexts();
     }
 
     // 검색 주소와 기관: 번호 마커, 직선, 거리
@@ -2222,6 +2300,7 @@ const MapView = (() => {
         onShow() {
             if (!ensureMap()) return;
             map.relayout();
+            fitMapTexts();
             if (pick && pick._pending) { pick._pending = false; drawPick(); }
             scheduleRedraw();
         },

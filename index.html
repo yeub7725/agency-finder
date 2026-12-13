@@ -372,18 +372,24 @@
 
 .info-panel { display: none; }
 #kmap { width: 100%; height: clamp(420px, 66vh, 680px); border: 1px solid var(--line); border-radius: 4px; box-sizing: border-box; }
-.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 6px; }
-#map-head { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+.map-legend-card { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ci-teal); border-radius: 0 6px 6px 0; padding: 10px 14px; box-sizing: border-box; }
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--ci-navy); padding: 0 0 8px; }
+#map-head { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; font-weight: 800; }
 .map-info { font-size: 13px; color: #334155; line-height: 1.5; word-break: keep-all; }
+.mi-place { font-size: 14px; font-weight: 800; color: var(--ci-navy); white-space: nowrap; overflow: hidden; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.mi-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 1px 0; }
+.mi-row span { color: var(--gov-light-gray); font-weight: 600; flex-shrink: 0; }
+.mi-row b { color: var(--ci-gray); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.mi-note { font-size: 11.5px; color: #b45309; min-height: 1.5em; line-height: 1.5; }
 #calc-col { flex: 0 0 340px; width: 340px; display: flex; flex-direction: column; gap: 12px; }
 .map-side { display: none; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ci-teal); border-radius: 0 6px 6px 0; padding: 10px 12px; box-sizing: border-box; }
 .map-side-title { font-size: 13px; font-weight: 900; color: var(--gov-blue); margin-bottom: 4px; }
-.map-legend { display: flex; flex-wrap: nowrap; gap: 0.5em 1.1em; font-size: 12px; color: #334155; padding: 2px 0 0; white-space: nowrap; overflow: hidden; }
-.map-legend.wrap-ok { flex-wrap: wrap; white-space: normal; }
-.lg-item { display: inline-flex; align-items: center; gap: 0.4em; flex-shrink: 0; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 13px; color: #334155; }
+.lg-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; }
+.lg-item b { color: var(--ci-gray); font-weight: 800; }
 .lg-item i { display: inline-block; width: 1.15em; height: 1.15em; flex-shrink: 0; border-radius: 2px; opacity: 0.45; border: 1px solid #cbd5e1; }
 .lg-item i.lg-dash { background: transparent; border: 1.5px dashed #6b7280; opacity: 1; }
-.lg-law { font-weight: 600; color: #334155; flex-shrink: 0; }
+.lg-law { display: inline-flex; align-items: center; font-weight: 800; color: #fff; background: var(--ci-navy); border-radius: 4px; padding: 3px 9px; white-space: nowrap; }
 .lg-wait { color: #64748b; }
 .ask-head { font-size: 15px; font-weight: 900; color: var(--gov-blue); margin-bottom: 8px; }
 .ask-sub { font-size: 12px; font-weight: 500; color: #64748b; margin-left: 6px; }
@@ -710,7 +716,13 @@
     </div>
     <div id="map-side" class="map-side">
         <div class="map-side-title">지도 안내</div>
-        <div id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</div>
+        <div id="map-info" class="map-info">
+            <div id="mi-place" class="mi-place">색칠된 곳을 누르면 금액이 나와요.</div>
+            <div class="mi-row"><span>지역 분류</span><b id="mi-class">-</b></div>
+            <div class="mi-row"><span id="mi-dep-label">보증금 범위</span><b id="mi-dep">-</b></div>
+            <div class="mi-row"><span>최우선변제</span><b id="mi-amt">-</b></div>
+            <div id="mi-note" class="mi-note">&nbsp;</div>
+        </div>
     </div>
 </div>
 <div id="map-wide" class="map-wide">
@@ -729,10 +741,12 @@
 <div class="category-content-box">
             
             <div id="map-panel" class="info-panel active">
-                <div class="map-toolbar">
-                    <span id="map-head">최우선변제 지도</span>
+                <div class="map-legend-card">
+                    <div class="map-toolbar">
+                        <span id="map-head">최우선변제 지도</span>
+                    </div>
+                    <div id="map-legend" class="map-legend"></div>
                 </div>
-                <div id="map-legend" class="map-legend"></div>
             </div>
             <div id="ask-panel" class="info-panel">
                 <div class="ask-head">임대차 법령 질문 <span class="ask-sub">사이트에 정리된 조문과 대법원 판례만 보고 답해요.</span></div>
@@ -1594,8 +1608,8 @@ function fitTitle() {
     el.style.fontSize = lo + 'px';
 }
 function fitMapTexts() {
-    fitLine(document.getElementById('map-head'), 13, 9);
-    fitLine(document.getElementById('map-legend'), 12, 8);
+    fitLine(document.getElementById('map-head'), 14, 11);
+    fitLine(document.getElementById('mi-place'), 14, 10);
 }
 window.addEventListener('resize', function() { fitTitle(); fitMapTexts(); });
 document.addEventListener('DOMContentLoaded', function() {
@@ -2180,13 +2194,24 @@ const MapView = (() => {
         return key;
     }
 
+    // 위 한 줄은 누른 곳에 따라 바뀌고, 아래 세 줄은 칸이 고정이라 줄이 흔들리지 않아요
+    function setMapInfo(place, cls, depLabel, dep, amt, note) {
+        const $ = id => document.getElementById(id);
+        if (!$('mi-place')) return;
+        $('mi-place').textContent = place || '';
+        $('mi-class').textContent = cls || '-';
+        $('mi-dep-label').textContent = depLabel || '보증금 범위';
+        $('mi-dep').textContent = dep || '-';
+        $('mi-amt').textContent = amt || '-';
+        $('mi-note').textContent = note || '\u00a0';
+        fitLine($('mi-place'), 14, 10);
+    }
     function showInfo(row, name, law) {
-        const el = document.getElementById('map-info');
-        if (!row) { el.innerText = name || ''; return; }
+        if (!row) { setMapInfo(name || ''); return; }
         const lw = law || row.law;
         const dep = lw === '상가' ? '환산보증금' : '보증금';
-        el.innerText = row.inquiry ? `${name} (${lw}): 해당 지자체 문의 (개발지역이라 동 일부만 해당될 수 있어요)`
-            : `${name} (${lw}): ${row.class} · ${dep} ${row.max_deposit.toLocaleString()}만 원 이하 · 최우선변제 최대 ${row.priority_amt.toLocaleString()}만 원`;
+        if (row.inquiry) setMapInfo(`${name} (${lw})`, '해당 지자체 문의', dep + ' 범위', '-', '-', '개발지역이라 동 일부만 해당될 수 있어요');
+        else setMapInfo(`${name} (${lw})`, row.class, dep + ' 범위', `${row.max_deposit.toLocaleString()}만 원 이하`, `최대 ${row.priority_amt.toLocaleString()}만 원`);
     }
 
     // 설정일이 없으면 색칠을 모두 내림 (주소·기관·직선만 남김)
@@ -2195,7 +2220,7 @@ const MapView = (() => {
         shown = new Set();
         basisKey = '';
         document.getElementById('map-head').innerText = '최우선변제 지도 · 색칠 꺼짐';
-        document.getElementById('map-info').innerText = '주소를 검색하면 기관까지 직선과 거리가 나와요.';
+        setMapInfo('주소를 검색하면 기관까지 직선과 거리가 나와요.');
         document.getElementById('map-legend').innerHTML = `<span class="lg-wait">${escapeHtml(msg)}</span>`;
         fitMapTexts();
     }
@@ -2260,7 +2285,7 @@ const MapView = (() => {
         const dep = law === '상가' ? '환산보증금' : '보증금';
         const items = [`<span class="lg-law">${law === '상가' ? '상가 (주황)' : '주택 (파랑)'} · ${dep} 기준</span>`].concat(T.amts.map((a, i) => {
             const r = T.label[a];
-            return `<span class="lg-item"><i style="background:${colorOf(law, i)}"></i>${escapeHtml(r.class)} · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
+            return `<span class="lg-item"><i style="background:${colorOf(law, i)}"></i><b>${escapeHtml(r.class)}</b> · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
         }));
         if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
         if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 달라요 (확대하면 동별로 보여요)</span>`);

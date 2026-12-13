@@ -3,7 +3,7 @@
 <head>
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <meta charset="utf-8">
-    <title>관할기관 통합 검색</title>
+    <title>사업운영2부 분쟁조정지원팀</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -15,7 +15,7 @@
 
         body, html { margin: 0; padding: 0; height: 100%; font-family: 'Noto Sans KR', sans-serif; overflow: hidden; background: #fff; }
         
-        .main-wrapper { display: flex; height: 100vh; width: 100vw; background: #f8fafc; }
+        .main-wrapper { display: flex; height: calc(100vh - 30px); width: 100vw; background: #f8fafc; }
         
         #sidebar-search { 
             width: 35vw; min-width: 400px; max-width: 550px; 
@@ -25,7 +25,16 @@
         }
         
         .search-header { padding: 15px 20px 20px 20px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; position: relative; z-index: 1000; }
-        h1 { font-size: 1.1rem; margin: 0 0 15px 0; color: var(--gov-blue); font-weight: 900; }
+        h1 { font-size: 1.1rem; margin: 0; color: var(--gov-blue); font-weight: 900; }
+        .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 9px 0; }
+        .home-logo { display: inline-flex; flex-shrink: 0; border-radius: 50%; line-height: 0; }
+        .home-logo img { width: 38px; height: 38px; display: block; }
+        .home-logo:hover { box-shadow: 0 0 0 3px rgba(0,144,201,0.18); }
+        /* 맨 아래 띠: 회사 전용색 4가지 + 문구 */
+        .site-footer { height: 30px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 24px; background: #fff; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden;
+            border-top: 3px solid transparent; border-image: linear-gradient(to right, #00b3c4 0 25%, #0090c9 25% 50%, #002c76 50% 75%, #353e4f 75% 100%) 1; }
+        .site-footer .ft-values { color: #002c76; font-weight: 700; letter-spacing: 0.5px; }
+        .site-footer .ft-sep { color: #cbd5e1; }
         
         .search-row { 
             display: flex; align-items: center; width: 100%; 
@@ -72,7 +81,7 @@
 #right-pane {
     flex: 1;
     min-width: 0;
-    height: 100vh;
+    height: 100%;
     overflow-y: auto;
     box-sizing: border-box;
     padding: 28px 24px 30px 40px;
@@ -442,7 +451,10 @@
 <div class="main-wrapper">
     <div id="sidebar-search">
         <div class="search-header">
-            <h1>관할기관 통합 검색</h1>
+            <div class="title-row">
+                <h1>사업운영2부 분쟁조정지원팀</h1>
+                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="logo-emblem.png" alt="알이비파트너스(주)" width="38" height="38"></a>
+            </div>
 
             <div class="search-row">
                 <div class="search-container">
@@ -946,6 +958,14 @@
             </div>
         </div>
 </div>
+</div>
+<footer class="site-footer">
+    <span class="ft-values">협동 · 도약 · 행복 · 소통 · 성과 · 모범</span>
+    <span class="ft-sep">|</span>
+    <span>한국부동산원 자회사</span>
+    <span class="ft-sep">|</span>
+    <span>Copyright(c) 2026 알이비파트너스(주). All rights reserved.</span>
+</footer>
  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=d791798c38589fc7cdc6bce91d9369be&libraries=services"></script>
 <script>
 const offices = [

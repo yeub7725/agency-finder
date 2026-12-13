@@ -21,6 +21,7 @@
             width: 35vw; min-width: 400px; max-width: 550px; 
             border-right: 1px solid #e2e8f0; 
             display: flex; flex-direction: column; background: #fff; height: 100%; position: relative;
+            overflow-y: auto; box-sizing: border-box;
         }
         
         .search-header { padding: 15px 20px 20px 20px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; position: relative; z-index: 1000; }
@@ -67,13 +68,26 @@
         .price-unit { font-size: 12px; color: var(--gov-gray); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
         .price-slash { color: #e2e8f0; margin: 0 6px; flex-shrink: 0; }
 
-  #timeline-container {
+  /* 오른쪽 화면: 위에서 아래로 차례대로 쌓고, 넘치면 오른쪽만 스크롤 */
+#right-pane {
+    flex: 1;
+    min-width: 0;
+    height: 100vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 28px 24px 30px 40px;
+}
+/* 윗줄: 타임라인(+최우선변제 박스)과 계산기. 화면이 좁으면 계산기가 아래 줄로 내려감 */
+#top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 24px;
+}
+#timeline-container {
     visibility: hidden;
-    position: absolute;
-    left: calc(100% + 40px); /* 왼쪽 40px 위치에서 시작 */
-    top: 20px; 
-    width: 930px; 
-    z-index: 1000;
+    flex: 1 1 720px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
@@ -221,10 +235,9 @@
 
      #calculator-container {
     visibility: hidden;
-    position: fixed;  
-    top: 10px;         
-    right: 30px;       
+    flex: 0 0 340px;
     width: 340px;
+    box-sizing: border-box;
     background: #fff;
     border: 2px solid var(--gov-blue);
     border-radius: 6px;
@@ -302,7 +315,7 @@
 
 
 .info-panel { display: none; }
-#kmap { width: 100%; height: 560px; border: 1px solid #e2e8f0; border-radius: 4px; }
+#kmap { width: 100%; height: clamp(380px, 62vh, 600px); border: 1px solid #e2e8f0; border-radius: 4px; }
 .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 8px; }
 .map-info { font-size: 12px; color: #64748b; text-align: right; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 8px 0 4px; }
@@ -346,11 +359,8 @@
 .info-panel.active { display: block; }
     /* 1. 오른쪽 창 전체 틀 (화면 끝까지 쓰되 탭이 늘어나는 건 방지) */
 #category-container {
-    flex: 1; /* 오른쪽 남은 화면 끝까지 사용 */
     display: none; 
-    flex-direction: column;
-    height: 100vh;
-    border-left: 1px solid #cbd5e1;
+    margin-top: 20px;
     background: #fff;
 }
 
@@ -457,6 +467,68 @@
                 <div id="addressList"></div>
             </div>
             
+<div id="result-area">
+            <div id="rec-section"><p class="intro-msg">주소를 입력해주세요</p></div>
+            
+            <div id="sub-info-area" style="display:none;">
+                <div id="office-list"></div>
+                
+                <div id="bottom-static-info">
+                    <div class="section-title">신청 시 필요 서류</div>
+                    <div class="info-box">
+                        <div class="contact-item"><span>• <span style="font-weight:800;">공통:</span> 신분증, 주민등록초본, 임대차계약서, 등기부등본, 건축물대장</span></div>
+                        <div class="contact-item"><span>• <span style="font-weight:800;">대리:</span> 위임장, 인감증명서, 대리인 신분증</span></div>
+                    </div>
+
+                    <div class="section-title">주요 업무 문의처</div>
+                    <div class="info-box">
+                        <div class="contact-item"><span class="contact-label">한국부동산원<span class="sub-desc">     (1.공시 3.K-아파트 0.기타)</span></span><b>1600-2828</b></div>
+                        <div class="contact-item"><span class="contact-label">전자계약<span class="sub-desc">         (문의량 많은경우 별도의 안내멘트없음)</span></span><b>1833-4662</b></div>
+                        <div class="contact-item"><span class="contact-label">임대차신고<span class="sub-desc">        (금액 변동 시 신고대상)</span></span><b>1533-2949</b></div>
+                        <div class="contact-item"><span class="contact-label">LH공사</span><b>1600-1004</b></div>
+                        <div class="contact-item"><span class="contact-label">렌트홈</span><b>1670-8004</b></div>
+                        <div class="contact-item"><span class="contact-label">공동주택 조정위<span class="sub-desc">  (장기수선충당금·관리비)</span></span><b>031-738-3300</b></div>
+                        <div class="contact-item"><span class="contact-label">국토부</span><b>1599-0001</b></div>
+                        <div class="contact-item"><span class="contact-label">국세청</span><b>126</b></div>
+                    </div>
+
+                    <div class="section-title">관련 기관 홈페이지</div>
+                    <div class="info-box">
+                        <div class="contact-item">
+                            <div style="display: flex; align-items: center;">
+                                <span class="contact-label">한국부동산원</span>
+                                <span class="sub-desc" style="margin-left: 6px;">홈페이지 - 4번째 배너 - 분쟁조정 신청하기</span>
+                            </div>
+                            <a href="https://www.reb.or.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.reb.or.kr</a>
+                        </div>
+                        <div class="contact-item">
+                            <div style="display: flex; align-items: center;">
+                                <span class="contact-label">법률구조공단</span>
+                                <span class="sub-desc" style="margin-left: 6px;">공단 소개 - 전국 사무소 이용 안내 - 조정위원회</span>
+                            </div>
+                            <a href="https://www.klac.or.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.klac.or.kr</a>
+                        </div>
+                          <div class="contact-item">
+                            <div style="display: flex; align-items: center;">
+                                <span class="contact-label">인터넷등기소</span>
+                                <span class="sub-desc" style="margin-left: 6px;">홈페이지 하단부 소액임차인 안내</span>
+                            </div>
+                            <a href="https://www.iros.go.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.iros.go.kr</a>
+                        </div>
+                        <div class="contact-item">
+                            <div style="display: flex; align-items: center;">
+                                <span class="contact-label">법령정보센터</span>
+                            </div>
+                            <a href="https://www.law.go.kr/LSW/main.html" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.law.go.kr</a>
+                        </div>
+                    </div>
+                </div> 
+            </div> 
+        </div>
+</div>
+        </div>
+<div id="right-pane">
+<div id="top-row">
         <div id="timeline-container">
     <div class="contract-settings">
         <label><input type="radio" name="bldgType" value="house" checked> 주택</label>
@@ -521,65 +593,60 @@
 </div>        
     </div>
     </div>
-<div id="result-area">
-            <div id="rec-section"><p class="intro-msg">주소를 입력해주세요</p></div>
+    <div id="calculator-container">
+       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid var(--gov-blue); padding-bottom: 10px;">
             
-            <div id="sub-info-area" style="display:none;">
-                <div id="office-list"></div>
-                
-                <div id="bottom-static-info">
-                    <div class="section-title">신청 시 필요 서류</div>
-                    <div class="info-box">
-                        <div class="contact-item"><span>• <span style="font-weight:800;">공통:</span> 신분증, 주민등록초본, 임대차계약서, 등기부등본, 건축물대장</span></div>
-                        <div class="contact-item"><span>• <span style="font-weight:800;">대리:</span> 위임장, 인감증명서, 대리인 신분증</span></div>
-                    </div>
-
-                    <div class="section-title">주요 업무 문의처</div>
-                    <div class="info-box">
-                        <div class="contact-item"><span class="contact-label">한국부동산원<span class="sub-desc">     (1.공시 3.K-아파트 0.기타)</span></span><b>1600-2828</b></div>
-                        <div class="contact-item"><span class="contact-label">전자계약<span class="sub-desc">         (문의량 많은경우 별도의 안내멘트없음)</span></span><b>1833-4662</b></div>
-                        <div class="contact-item"><span class="contact-label">임대차신고<span class="sub-desc">        (금액 변동 시 신고대상)</span></span><b>1533-2949</b></div>
-                        <div class="contact-item"><span class="contact-label">LH공사</span><b>1600-1004</b></div>
-                        <div class="contact-item"><span class="contact-label">렌트홈</span><b>1670-8004</b></div>
-                        <div class="contact-item"><span class="contact-label">공동주택 조정위<span class="sub-desc">  (장기수선충당금·관리비)</span></span><b>031-738-3300</b></div>
-                        <div class="contact-item"><span class="contact-label">국토부</span><b>1599-0001</b></div>
-                        <div class="contact-item"><span class="contact-label">국세청</span><b>126</b></div>
-                    </div>
-
-                    <div class="section-title">관련 기관 홈페이지</div>
-                    <div class="info-box">
-                        <div class="contact-item">
-                            <div style="display: flex; align-items: center;">
-                                <span class="contact-label">한국부동산원</span>
-                                <span class="sub-desc" style="margin-left: 6px;">홈페이지 - 4번째 배너 - 분쟁조정 신청하기</span>
-                            </div>
-                            <a href="https://www.reb.or.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.reb.or.kr</a>
-                        </div>
-                        <div class="contact-item">
-                            <div style="display: flex; align-items: center;">
-                                <span class="contact-label">법률구조공단</span>
-                                <span class="sub-desc" style="margin-left: 6px;">공단 소개 - 전국 사무소 이용 안내 - 조정위원회</span>
-                            </div>
-                            <a href="https://www.klac.or.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.klac.or.kr</a>
-                        </div>
-                          <div class="contact-item">
-                            <div style="display: flex; align-items: center;">
-                                <span class="contact-label">인터넷등기소</span>
-                                <span class="sub-desc" style="margin-left: 6px;">홈페이지 하단부 소액임차인 안내</span>
-                            </div>
-                            <a href="https://www.iros.go.kr/" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.iros.go.kr</a>
-                        </div>
-                        <div class="contact-item">
-                            <div style="display: flex; align-items: center;">
-                                <span class="contact-label">법령정보센터</span>
-                            </div>
-                            <a href="https://www.law.go.kr/LSW/main.html" target="_blank" style="color: var(--gov-red); text-decoration: none; font-weight: 900; font-size: 14px;">www.law.go.kr</a>
-                        </div>
-                    </div>
-                </div> 
-            </div> 
+            <div style="font-size: 14px; font-weight: 900; color: var(--gov-blue);">보증금/월차임 상한 & 전환 계산기</div>
+            
+            <div style="display: flex; align-items: center; gap: 3px;">
+                <span style="font-size: 11px; color: var(--gov-gray);">기준금리:</span>
+                <input type="number" id="baseRateInput" value="2.5" step="0.1" style="width: 45px; padding: 2px; text-align: center; border: 1px solid #cbd5e1; border-radius: 3px; font-weight: bold; color: var(--gov-red); outline: none;">
+                <span style="font-size: 11px; color: var(--gov-gray);">%</span>
+            </div>
+            
         </div>
-</div> <div id="category-container" style="position: absolute; left: calc(100% + 0px); top: 180px; width: 1345px; z-index: 1000;"> 
+        
+       <div class="calc-box">
+            <div class="calc-subtitle">1. 5% 증액 범위 (1,2 모두 합의 시 가능)</div>
+            
+            <div class="calc-row">
+                <span>보증금 증액: <span style="font-size:11px; color:#64748b; font-weight:normal;"></span></span> 
+                <b id="calc-max-deposit">-</b>
+            </div>
+            
+            <div class="calc-row">
+                <span>월차임 증액: <span style="font-size:11px; color:#64748b; font-weight:normal;"></span></span> 
+                <b id="calc-max-rent">-</b>
+            </div>
+           
+        </div>
+
+        <div class="calc-box" style="margin-bottom: 0;">
+            <div class="calc-subtitle" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>2. 전월세 전환 (환산 월차임)</span>
+                <span style="font-weight: 700; font-size: 12px; color: var(--gov-gray);">
+                    전환 보증금: <input type="text" id="convDepositInput" value="0" style="width: 55px; text-align: right; border: 1px solid #cbd5e1; border-radius: 3px; font-weight: 900; color: var(--gov-blue); outline: none; padding: 2px;"> 만원
+                </span>
+            </div>
+            
+            <div class="calc-row"><span>적용 전환율:</span> <b id="calc-conv-rate" style="color:var(--gov-red);">-</b></div>
+            <div class="calc-row" style="font-size:11px; color:#64748b; margin-top:-4px; margin-bottom:6px;" id="calc-conv-formula"></div>
+            
+          <div style="background:#f8fafc; padding:10px; border-radius:4px; border: 1px solid #e2e8f0;">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="font-size: 12px; font-weight: 700;">보증금 <b id="calc-conv-target-text" style="color:var(--gov-gray);">0원</b> 월세 전환 시</span>
+                    <span style="font-size: 13px; font-weight: 900;">월 <b id="calc-conv-example" style="color:var(--gov-blue); font-size:15px;">-</b></span>
+                </div>
+                
+                <div id="calc-conv-detail-formula" style="font-size: 11px; color: #94a3b8; text-align: right; letter-spacing: -0.5px;">
+                    </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+<div id="category-container"> 
 <div class="category-box">
             <button class="category-btn active" onclick="showCategoryContent('map-panel', this)">지도</button>
             <button class="category-btn" id="ask-tab" onclick="showCategoryContent('ask-panel', this)">법령 질문</button>
@@ -869,7 +936,9 @@
                     </div>
                 </div>
             </div>
-        </div></div> <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=d791798c38589fc7cdc6bce91d9369be&libraries=services"></script>
+        </div>
+</div>
+ <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=d791798c38589fc7cdc6bce91d9369be&libraries=services"></script>
 <script>
 const offices = [
     {name:"한국부동산원 서울동부지사", type:"부동산원", covers:["서울", "도봉구", "강북구", "노원구", "성북구", "중랑구", "동대문구", "성동구", "광진구", "강동구"], lat:37.557698, lng:127.079226, phone:"02-3394-9870~3", address:"서울시 광진구 천호대로 549, 지타워 10층"},
@@ -1413,58 +1482,6 @@ function showCategoryContent(contentId, clickedButton) {
 }
     
 </script>
-    <div id="calculator-container">
-       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid var(--gov-blue); padding-bottom: 10px;">
-            
-            <div style="font-size: 14px; font-weight: 900; color: var(--gov-blue);">보증금/월차임 상한 & 전환 계산기</div>
-            
-            <div style="display: flex; align-items: center; gap: 3px;">
-                <span style="font-size: 11px; color: var(--gov-gray);">기준금리:</span>
-                <input type="number" id="baseRateInput" value="2.5" step="0.1" style="width: 45px; padding: 2px; text-align: center; border: 1px solid #cbd5e1; border-radius: 3px; font-weight: bold; color: var(--gov-red); outline: none;">
-                <span style="font-size: 11px; color: var(--gov-gray);">%</span>
-            </div>
-            
-        </div>
-        
-       <div class="calc-box">
-            <div class="calc-subtitle">1. 5% 증액 범위 (1,2 모두 합의 시 가능)</div>
-            
-            <div class="calc-row">
-                <span>보증금 증액: <span style="font-size:11px; color:#64748b; font-weight:normal;"></span></span> 
-                <b id="calc-max-deposit">-</b>
-            </div>
-            
-            <div class="calc-row">
-                <span>월차임 증액: <span style="font-size:11px; color:#64748b; font-weight:normal;"></span></span> 
-                <b id="calc-max-rent">-</b>
-            </div>
-           
-        </div>
-
-        <div class="calc-box" style="margin-bottom: 0;">
-            <div class="calc-subtitle" style="display: flex; justify-content: space-between; align-items: center;">
-                <span>2. 전월세 전환 (환산 월차임)</span>
-                <span style="font-weight: 700; font-size: 12px; color: var(--gov-gray);">
-                    전환 보증금: <input type="text" id="convDepositInput" value="0" style="width: 55px; text-align: right; border: 1px solid #cbd5e1; border-radius: 3px; font-weight: 900; color: var(--gov-blue); outline: none; padding: 2px;"> 만원
-                </span>
-            </div>
-            
-            <div class="calc-row"><span>적용 전환율:</span> <b id="calc-conv-rate" style="color:var(--gov-red);">-</b></div>
-            <div class="calc-row" style="font-size:11px; color:#64748b; margin-top:-4px; margin-bottom:6px;" id="calc-conv-formula"></div>
-            
-          <div style="background:#f8fafc; padding:10px; border-radius:4px; border: 1px solid #e2e8f0;">
-                
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 12px; font-weight: 700;">보증금 <b id="calc-conv-target-text" style="color:var(--gov-gray);">0원</b> 월세 전환 시</span>
-                    <span style="font-size: 13px; font-weight: 900;">월 <b id="calc-conv-example" style="color:var(--gov-blue); font-size:15px;">-</b></span>
-                </div>
-                
-                <div id="calc-conv-detail-formula" style="font-size: 11px; color: #94a3b8; text-align: right; letter-spacing: -0.5px;">
-                    </div>
-                
-            </div>
-        </div>
-    </div>
 
    <script>
         (function() {

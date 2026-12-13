@@ -130,6 +130,40 @@
 #category-container { grid-column: 1; grid-row: 2; min-width: 0; }
 /* 지도는 계산기·지도 안내 아래까지 오른쪽 끝까지 씀 */
 #map-wide { grid-column: 1 / -1; grid-row: 3; display: none; min-width: 0; }
+/* 주소 넣기 전 첫 화면: 전국 지도 + 기관 점 + 오늘의 기준금리 + 지역별 전월세 전환율 */
+.welcome-on #top-row { display: none; }
+#welcome { display: none; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+.welcome-on #welcome { display: grid; }
+.wel-map { position: relative; min-width: 0; }
+#wel-svg { width: 100%; height: clamp(460px, calc(100vh - 140px), 820px); display: block; }
+#wel-svg .wel-sido { fill: #e8eef6; stroke: #a0b2cc; stroke-width: 0.8; vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+#wel-svg .wel-sido:hover { fill: #d7e3f2; }
+#wel-svg .wel-dot { stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: default; }
+.wel-tip { position: absolute; pointer-events: none; background: rgba(15,23,42,.88); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -130%); display: none; }
+.wel-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.wel-title { font-size: 30px; font-weight: 800; color: var(--ci-navy); margin: 6px 0 0; letter-spacing: -0.5px; }
+.wel-sub { font-size: 14px; color: #64748b; margin: 0; line-height: 1.55; }
+.wel-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+.wel-card.accent-top { border-top: 3px solid var(--ci-navy); }
+.wel-card.accent-left { border-left: 3px solid var(--ci-teal); }
+.wel-card-title { font-size: 15px; font-weight: 800; color: var(--ci-navy); margin-bottom: 8px; }
+#wel-legend { list-style: none; margin: 0; padding: 0; }
+#wel-legend li { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--ci-gray); padding: 4px 0; }
+#wel-legend .lg-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+#wel-legend .lg-cnt { margin-left: auto; color: #64748b; font-size: 13px; }
+.wel-big { font-size: 34px; font-weight: 800; color: var(--ci-navy); line-height: 1.1; }
+.wel-line { font-size: 14px; color: var(--ci-gray); margin-top: 6px; }
+.wel-src { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+.reb-nation { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 6px; font-size: 14px; color: var(--ci-gray); }
+.reb-nation b { font-size: 22px; color: var(--ci-navy); }
+#wel-reb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+#wel-reb-grid div { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ci-gray); padding: 2px 0; }
+#wel-reb-grid b { color: var(--ci-navy); font-weight: 700; }
+#rebConvNote { font-size: 11px; color: #64748b; text-align: right; margin: -4px 0 8px; display: none; }
+@container (max-width: 1060px) {
+    #welcome { grid-template-columns: minmax(0, 1fr); }
+    #wel-svg { height: clamp(380px, 70vh, 640px); }
+}
 /* 오른쪽 화면이 좁으면: 타임라인 → 계산기·지도 안내 → 탭 순서로 한 줄씩 */
 @container (max-width: 1060px) {
     #top-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
@@ -240,13 +274,13 @@
 }
 
 
-#rec-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%; 
-    min-height: 400px;
-}
+#rec-section { padding: 6px 0 10px; }
+.howto-step { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ci-navy); border-radius: 6px; padding: 11px 14px; margin-top: 9px; }
+.howto-step:nth-of-type(2) { border-left-color: var(--ci-blue); }
+.howto-step:nth-of-type(3) { border-left-color: var(--ci-teal); }
+.howto-num { flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--ci-navy); color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.howto-head { font-size: 15px; font-weight: 800; color: var(--ci-navy); }
+.howto-desc { font-size: 12.5px; color: #64748b; margin-top: 3px; }
 
 
 .intro-msg {
@@ -502,7 +536,7 @@
 }
     </style>
 </head>
-<body>
+<body class="welcome-on">
 <div class="main-wrapper">
     <div id="sidebar-search">
         <div class="search-header">
@@ -538,7 +572,12 @@
             </div>
             
 <div id="result-area">
-            <div id="rec-section"><p class="intro-msg">주소를 입력해주세요</p></div>
+            <div id="rec-section">
+                <div class="section-title">이용 방법</div>
+                <div class="howto-step"><span class="howto-num">1</span><div><div class="howto-head">주소 입력</div><div class="howto-desc">관할 조정기관과 전화번호, 거리</div></div></div>
+                <div class="howto-step"><span class="howto-num">2</span><div><div class="howto-head">계약일 · 보증금/월세</div><div class="howto-desc">의사표시 기간, 5% 증액, 전월세 전환</div></div></div>
+                <div class="howto-step"><span class="howto-num">3</span><div><div class="howto-head">담보물권 설정일</div><div class="howto-desc">최우선변제 금액과 지도 색칠</div></div></div>
+            </div>
             
             <div id="sub-info-area" style="display:none;">
                 <div id="office-list"></div>
@@ -598,6 +637,32 @@
 </div>
         </div>
 <div id="right-pane">
+<section id="welcome" aria-label="첫 화면 안내">
+    <div class="wel-map">
+        <svg id="wel-svg" role="img" aria-label="전국 조정기관 위치 지도"></svg>
+        <div class="wel-tip" id="wel-tip"></div>
+    </div>
+    <div class="wel-side">
+        <h2 class="wel-title">전국 조정기관 <span id="wel-count">-</span>곳</h2>
+        <p class="wel-sub">주소를 입력하면 가까운 기관까지 직선 거리와 번호가 지도에 그려져요.</p>
+        <div class="wel-card accent-left">
+            <div class="wel-card-title">기관 종류</div>
+            <ul id="wel-legend"></ul>
+        </div>
+        <div class="wel-card accent-top">
+            <div class="wel-card-title">오늘의 기준금리</div>
+            <div class="wel-big" id="wel-rate">3.25%</div>
+            <div class="wel-line" id="wel-conv">주택 전환율 상한 5.25% · 상가 12%</div>
+            <div class="wel-src" id="wel-rate-src">한국은행 2026-11-26 결정</div>
+        </div>
+        <div class="wel-card accent-top" id="wel-reb" hidden>
+            <div class="wel-card-title">지역별 전월세 전환율</div>
+            <div class="reb-nation"><span>전국</span><b id="wel-reb-nation">-</b></div>
+            <div id="wel-reb-grid"></div>
+            <div class="wel-src" id="wel-reb-src"></div>
+        </div>
+    </div>
+</section>
 <div id="top-row">
         <div id="timeline-container">
     
@@ -677,6 +742,7 @@
             
         </div>
         <div id="baseRateNote" style="font-size: 11px; color: #94a3b8; text-align: right; margin: -10px 0 8px;">한국은행 2026-11-26 결정 기준</div>
+        <div id="rebConvNote"></div>
         
        <div class="calc-box">
             <div class="calc-subtitle">1. 5% 증액 범위 (1,2 모두 합의 시 가능)</div>
@@ -1116,6 +1182,7 @@ function calculateTimeline() {
 
 function renderAdvancedTimeline(startDate) {
     timelineContainer.style.visibility = "visible";
+    if (window.Welcome) Welcome.hide();
     visualLine.innerHTML = '';
     detailInfoBox.style.display = "none";
     
@@ -1462,6 +1529,7 @@ function selectItem(item) {
     
   
     document.getElementById("rec-section").style.display = "none";
+    if (window.Welcome) Welcome.hide();
     
 document.getElementById('category-container').style.display = 'block';
     const subInfoArea = document.getElementById("sub-info-area");
@@ -1706,6 +1774,7 @@ function showCategoryContent(contentId, clickedButton) {
                 
                 if (depositVal > 0 || rentVal > 0) {
                     calcContainer.style.visibility = "visible";
+                    if (window.Welcome) Welcome.hide();
                 } else {
                     calcContainer.style.visibility = "hidden";
                     return;
@@ -1953,6 +2022,7 @@ fetch('data/priority_repayment.csv', { cache: 'no-cache' })
     .catch(e => { console.error('최우선변제 표 불러오기 실패:', e); priorityLoadError = true; analyzePriorityRepayment(); });
 
 function analyzePriorityRepayment() {
+    if (window.Welcome) Welcome.onRegion(selectedRegion);
     const typeEl = document.querySelector('input[name="bldgType"]:checked');
     const law = (typeEl && typeEl.value === 'com') ? '상가' : '주택';
     const address = document.getElementById('keyword').value.trim();
@@ -2414,5 +2484,142 @@ const LawAsk = (() => {
 })();
 
     </script>
+<script>
+// 주소 넣기 전 첫 화면 (전국 지도·기관 점·오늘의 기준금리·지역별 전월세 전환율)
+window.Welcome = (function () {
+    const TYPES = [
+        { type: '부동산원', name: '한국부동산원', color: '#d62728' },
+        { type: '대법공', name: '대한법률구조공단', color: '#1f77b4' },
+        { type: '지자체', name: '지자체', color: '#ff7f0e' },
+        { type: '주택공사', name: 'LH 한국토지주택공사', color: '#9467bd' }
+    ];
+    const SIDO_ORDER = ['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+    let reb = null, region = null, hidden = false;
+
+    function hide() {
+        if (hidden) return;
+        hidden = true;
+        document.body.classList.remove('welcome-on');
+    }
+
+    function legend(list) {
+        const ul = document.getElementById('wel-legend');
+        if (!ul) return;
+        ul.innerHTML = TYPES.map(t => {
+            const n = list.filter(o => o.type === t.type).length;
+            return n ? `<li><span class="lg-dot" style="background:${t.color}"></span>${t.name}<span class="lg-cnt">${n}곳</span></li>` : '';
+        }).join('');
+        const c = document.getElementById('wel-count');
+        if (c) c.textContent = list.length;
+    }
+
+    function ringPath(ring, P) {
+        return ring.map((c, i) => { const p = P(c[0], c[1]); return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('') + 'Z';
+    }
+
+    async function drawMap(list) {
+        const svg = document.getElementById('wel-svg');
+        if (!svg) return;
+        let geo;
+        try { geo = await (await fetch('data/geo/sido.json')).json(); } catch (e) { return; }
+        const k = Math.cos(36 * Math.PI / 180);
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        const polys = geo.features.map(f => f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]);
+        polys.forEach(ps => ps.forEach(p => p[0].forEach(c => {
+            x0 = Math.min(x0, c[0] * k); x1 = Math.max(x1, c[0] * k); y0 = Math.min(y0, -c[1]); y1 = Math.max(y1, -c[1]);
+        })));
+        const S = 1000 / (y1 - y0), pad = 16;
+        const P = (lng, lat) => [(lng * k - x0) * S + pad, (-lat - y0) * S + pad];
+        const W = (x1 - x0) * S + pad * 2, H = 1000 + pad * 2;
+        svg.setAttribute('viewBox', `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        const NS = 'http://www.w3.org/2000/svg';
+        svg.innerHTML = '';
+        geo.features.forEach((f, i) => {
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('class', 'wel-sido');
+            path.setAttribute('d', polys[i].map(p => p.map(r => ringPath(r, P)).join('')).join(''));
+            path.dataset.sd = (f.properties && f.properties.sd) || '';
+            svg.appendChild(path);
+        });
+        list.forEach(o => {
+            const t = TYPES.find(x => x.type === o.type) || { color: '#475569' };
+            const p = P(o.lng, o.lat);
+            const c = document.createElementNS(NS, 'circle');
+            c.setAttribute('class', 'wel-dot');
+            c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1)); c.setAttribute('r', 9);
+            c.setAttribute('fill', t.color);
+            c.dataset.tip = o.name.replace(' (지자체)', '') + (o.phone ? ' · ' + o.phone : '');
+            svg.appendChild(c);
+        });
+        const tip = document.getElementById('wel-tip');
+        const wrap = svg.parentNode;
+        svg.addEventListener('mousemove', e => {
+            const el = e.target;
+            let text = '';
+            if (el.classList.contains('wel-dot')) text = el.dataset.tip;
+            else if (el.classList.contains('wel-sido')) {
+                const v = reb && reb.sido && reb.sido[el.dataset.sd];
+                text = el.dataset.sd + (v != null ? ` · 전월세 전환율 ${v}%` : '');
+            }
+            if (!text) { tip.style.display = 'none'; return; }
+            const r = wrap.getBoundingClientRect();
+            tip.textContent = text;
+            tip.style.left = (e.clientX - r.left) + 'px';
+            tip.style.top = (e.clientY - r.top) + 'px';
+            tip.style.display = 'block';
+        });
+        svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    }
+
+    function showRate(j) {
+        const rate = Number(j.rate);
+        if (!(rate > 0)) return;
+        const house = Math.min(10, rate + 2), com = Math.min(12, rate * 4.5);
+        const fmt = v => Number(v.toFixed(2)) + '%';
+        document.getElementById('wel-rate').textContent = fmt(rate);
+        document.getElementById('wel-conv').textContent = `주택 전환율 상한 ${fmt(house)} · 상가 ${fmt(com)}`;
+        document.getElementById('wel-rate-src').textContent = j.auto ? `한국은행 ${j.date} 기준` : `한국은행 ${j.date} 결정`;
+    }
+
+    function monthText(m) { const [y, mo] = String(m || '').split('-'); return y && mo ? `${y}년 ${Number(mo)}월` : ''; }
+
+    function showReb(j) {
+        if (!j || !j.ok) return;
+        reb = j;
+        const box = document.getElementById('wel-reb');
+        document.getElementById('wel-reb-nation').textContent = j.nation != null ? j.nation + '%' : '-';
+        document.getElementById('wel-reb-grid').innerHTML = SIDO_ORDER.filter(s => j.sido[s] != null)
+            .map(s => `<div><span>${s}</span><b>${j.sido[s]}%</b></div>`).join('');
+        document.getElementById('wel-reb-src').textContent = `${monthText(j.month)} 기준 · 출처 ${j.source || '한국부동산원 R-ONE'}`;
+        box.hidden = false;
+        onRegion(region);
+    }
+
+    // 주소를 고르면 계산기 아래에 그 시도의 실제 전환율을 참고로 보여 줘요
+    function onRegion(r) {
+        region = r;
+        const note = document.getElementById('rebConvNote');
+        if (!note) return;
+        const sd = r && r.sido;
+        const v = reb && sd && reb.sido[sd];
+        if (v == null) { note.style.display = 'none'; return; }
+        note.textContent = `참고: ${sd} 실제 전월세 전환율 ${v}% (한국부동산원 R-ONE, ${monthText(reb.month)})`;
+        note.style.display = 'block';
+    }
+
+    function start() {
+        const list = (typeof offices !== 'undefined' && Array.isArray(offices)) ? offices : [];
+        legend(list);
+        drawMap(list);
+        if (window.fetch) {
+            fetch('/api/base-rate').then(r => r.ok ? r.json() : null).then(j => { if (j) showRate(j); }).catch(() => {});
+            fetch('/api/reb-rate').then(r => r.ok ? r.json() : null).then(showReb).catch(() => {});
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    return { hide, onRegion, _showReb: showReb, _types: TYPES };
+})();
+</script>
 </body>
 </html>

@@ -37,15 +37,38 @@ function totalOf(json, name) {
     return null;
 }
 
-async function getJson(url, fetchFn) {
+// R-ONE 처리 결과 코드(INFO-000 정상, ERROR-… 오류)를 찾아요. head 안이나 맨 위 RESULT 에 있어요.
+function resultOf(json, name) {
+    if (!json || typeof json !== 'object') return null;
+    const pick = r => r && (r.CODE || r.MESSAGE) ? { code: String(r.CODE || ''), message: String(r.MESSAGE || '') } : null;
+    if (json.RESULT) return pick(json.RESULT);
+    const box = json[name];
+    const head = Array.isArray(box) ? (box.find(p => p && p.head) || {}).head : box && box.head;
+    const list = Array.isArray(head) ? head : [head || {}];
+    for (const h of list) if (h && h.RESULT) return pick(h.RESULT);
+    return null;
+}
+
+// 점검 글에 키가 섞여 나가지 않게 지워요
+function scrub(text, key) {
+    let t = String(text == null ? '' : text);
+    if (key) t = t.split(key).join('***');
+    return t.slice(0, 300);
+}
+
+// 답을 받아 { http, json, error } 로 돌려줘요. 실패해도 이유를 남겨요.
+async function getJson(url, fetchFn, timeoutMs = 8000) {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 8000);
+    const t = setTimeout(() => ctl.abort(), timeoutMs);
     try {
         const r = await fetchFn(url, { signal: ctl.signal });
-        if (!r.ok) return null;
-        return await r.json();
+        const http = r.status || (r.ok ? 200 : 0);
+        let json = null, error = '';
+        try { json = await r.json(); } catch (e) { error = 'not_json'; }
+        if (!r.ok) error = 'http_' + http;
+        return { http, json, error };
     } catch (e) {
-        return null;
+        return { http: 0, json: null, error: e && e.name === 'AbortError' ? 'timeout' : 'network' };
     } finally {
         clearTimeout(t);
     }
@@ -73,15 +96,29 @@ function pickTable(rows) {
     return bestScore >= 0 ? best : null;
 }
 
-async function findTable(key, fetchFn) {
+async function findTable(key, fetchFn, trace = {}) {
     const all = [];
+    const info = trace.list = { http: null, code: '', message: '', error: '', total: null, rows: 0, sample_mode: false, matches: [] };
     for (let p = 1; p <= 5; p++) {
-        const j = await getJson(`${BASE}SttsApiTbl.do?KEY=${encodeURIComponent(key)}&Type=json&pIndex=${p}&pSize=1000`, fetchFn);
+        const g = await getJson(`${BASE}SttsApiTbl.do?KEY=${encodeURIComponent(key)}&Type=json&pIndex=${p}&pSize=1000`, fetchFn);
+        const j = g.json;
+        const res = resultOf(j, 'SttsApiTbl') || {};
+        if (p === 1) {
+            info.http = g.http; info.error = g.error;
+            info.code = res.code || ''; info.message = scrub(res.message, key);
+        }
         const rows = rowsOf(j, 'SttsApiTbl');
         all.push(...rows);
         const total = totalOf(j, 'SttsApiTbl');
+        if (total != null) info.total = total;
         if (rows.length < 1000 || (total != null && all.length >= total)) break;
     }
+    info.rows = all.length;
+    // 키를 넣었는데도 5줄만 오면 R-ONE이 키를 받아 주지 않고 '샘플'로 답한 거예요 (승인 전이거나 키가 틀림)
+    info.sample_mode = all.length > 0 && all.length <= 5 && info.total != null && info.total > 5;
+    info.matches = all.filter(t => scoreTable(t) >= 0)
+        .map(t => ({ id: t.STATBL_ID, name: t.STATBL_NM, cycle: t.DTACYCLE_CD, score: scoreTable(t) }))
+        .sort((a, b) => b.score - a.score).slice(0, 12);
     return pickTable(all);
 }
 
@@ -133,39 +170,73 @@ function parseData(rows, itmId) {
     };
 }
 
-async function fetchData(key, statblId, now, fetchFn, itmId) {
+async function fetchData(key, statblId, now, fetchFn, itmId, trace = {}) {
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 14, 1));
     const rows = [];
+    const info = trace.data = { statbl_id: statblId, start: yyyymm(start), end: yyyymm(now), http: null, code: '', message: '', error: '', total: null, rows: 0 };
     for (let p = 1; p <= 10; p++) {
         let url = `${BASE}SttsApiTblData.do?KEY=${encodeURIComponent(key)}&Type=json&STATBL_ID=${encodeURIComponent(statblId)}` +
             `&DTACYCLE_CD=MM&START_WRTTIME=${yyyymm(start)}&END_WRTTIME=${yyyymm(now)}&pIndex=${p}&pSize=1000`;
         if (itmId) url += `&ITM_ID=${encodeURIComponent(itmId)}`;
-        const j = await getJson(url, fetchFn);
+        const g = await getJson(url, fetchFn);
+        const j = g.json;
+        const res = resultOf(j, 'SttsApiTblData') || {};
+        if (p === 1) {
+            info.http = g.http; info.error = g.error;
+            info.code = res.code || ''; info.message = scrub(res.message, key);
+        }
         const got = rowsOf(j, 'SttsApiTblData');
         rows.push(...got);
         const total = totalOf(j, 'SttsApiTblData');
+        if (total != null) info.total = total;
         if (got.length < 1000 || (total != null && rows.length >= total)) break;
     }
+    info.rows = rows.length;
+    info.items = [...new Set(rows.map(r => `${r.ITM_ID || ''} ${r.ITM_NM || ''}`.trim()))].slice(0, 10);
+    info.regions = [...new Set(rows.map(r => String(r.CLS_NM || '').trim()))].slice(0, 30);
+    info.months = [...new Set(rows.map(timeKey).filter(Boolean))].sort().slice(-3);
     return parseData(rows, itmId);
 }
 
-async function getConversion(env = process.env, now = Date.now(), fetchFn = fetch) {
-    if (memo && now - memo.at < CACHE_MS) return memo.value;
+// 실패하면 reason 과 R-ONE이 돌려준 코드·글(rone)을 같이 알려 줘요
+function failure(reason, part) {
+    const out = { ok: false, reason };
+    if (part && (part.code || part.message || part.error || part.http)) {
+        out.rone = { http: part.http, code: part.code, message: part.message, error: part.error };
+    }
+    return out;
+}
+
+async function getConversion(env = process.env, now = Date.now(), fetchFn = fetch, trace = null) {
+    const fresh = !!trace;
+    trace = trace || {};
+    if (!fresh && memo && now - memo.at < CACHE_MS) return memo.value;
     const key = String(env.REB_API_KEY || '').trim();
-    if (!key) return { ok: false, reason: 'no_key' };
+    if (!key) return failure('no_key');
     let statblId = String(env.REB_STATBL_ID || '').trim();
     let tableName = '';
     if (!statblId) {
-        if (!tableMemo || now - tableMemo.at > 7 * 86400e3) {
-            const t = await findTable(key, fetchFn);
-            if (t) tableMemo = { at: now, id: t.STATBL_ID, name: t.STATBL_NM || '' };
+        let tm = fresh ? null : tableMemo;
+        if (!tm || now - tm.at > 7 * 86400e3) {
+            const t = await findTable(key, fetchFn, trace);
+            tm = t ? { at: now, id: t.STATBL_ID, name: t.STATBL_NM || '' } : null;
+            if (tm) tableMemo = tm;
         }
-        if (!tableMemo) return { ok: false, reason: 'no_table' };
-        statblId = tableMemo.id;
-        tableName = tableMemo.name;
+        if (!tm) {
+            const l = trace.list || {};
+            if (l.error || l.http !== 200 || (l.code && !/^INFO-000/.test(l.code))) return failure('list_failed', l);
+            if (l.sample_mode) return failure('key_not_accepted', l);
+            return failure('no_table', l);
+        }
+        statblId = tm.id;
+        tableName = tm.name;
     }
-    const data = await fetchData(key, statblId, new Date(now), fetchFn, String(env.REB_ITM_ID || '').trim());
-    if (!data) return { ok: false, reason: 'no_data' };
+    const data = await fetchData(key, statblId, new Date(now), fetchFn, String(env.REB_ITM_ID || '').trim(), trace);
+    if (!data) {
+        const d = trace.data || {};
+        if (d.error || d.http !== 200 || (d.code && !/^INFO-000/.test(d.code))) return failure('data_failed', d);
+        return failure('no_data', d);
+    }
     const value = Object.assign(data, { table: tableName || statblId, source: '한국부동산원 R-ONE' });
     memo = { at: now, value };
     return value;
@@ -182,4 +253,5 @@ module.exports = async function handler(req, res) {
     res.statusCode = 200;
     res.end(JSON.stringify(value));
 };
-module.exports._test = { rowsOf, pickTable, scoreTable, parseData, fetchData, findTable, getConversion, reset: () => { memo = null; tableMemo = null; } };
+module.exports.getConversion = getConversion;
+module.exports._test = { rowsOf, resultOf, scrub, pickTable, scoreTable, parseData, fetchData, findTable, getConversion, reset: () => { memo = null; tableMemo = null; } };

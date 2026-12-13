@@ -10,6 +10,12 @@
     },
     "api/law-check.js": {
       "maxDuration": 30
+    },
+    "api/reb-rate.js": {
+      "maxDuration": 30
+    },
+    "api/rone-check.js": {
+      "maxDuration": 30
     }
   }
 }

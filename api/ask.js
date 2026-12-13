@@ -1,4 +1,10 @@
-// 법령 질문창 서버 기능 (Vercel). Groq 키는 Vercel 환경변수 GROQ_API_KEY에만 둬요. 페이지와 저장소에는 넣지 않아요.
+// 법령 질문창 서버 기능 (Vercel).
+// AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
+//   LLM_PROVIDER : google(기본) | openrouter | groq | mistral
+//   LLM_API_KEY  : 그 서비스에서 만든 키
+//   LLM_MODEL    : (선택) 모델 이름을 바꿀 때만
+//   LLM_BASE_URL : (선택) 위 목록에 없는 OpenAI 호환 서비스를 쓸 때만
+// 서비스를 바꾸려면 Vercel에서 이 값만 바꾸고 다시 배포하면 돼요.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +13,22 @@ const { buildIndex, parseCsv, precedentDocs, newestFirst, CASE_DA } = require('.
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
 const PER_DAY = 40;           // 한 사람(IP)당 하루 40번
-const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const PROVIDERS = {
+    google: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemma-4-31b-it' },
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free' },
+    groq: { base: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
+    mistral: { base: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' }
+};
+function llmConfig(env = process.env) {
+    const name = String(env.LLM_PROVIDER || (env.GROQ_API_KEY && !env.LLM_API_KEY ? 'groq' : 'google')).trim().toLowerCase();
+    const p = PROVIDERS[name] || {};
+    return {
+        provider: name,
+        key: env.LLM_API_KEY || (name === 'groq' ? env.GROQ_API_KEY : '') || '',
+        base: String(env.LLM_BASE_URL || p.base || '').replace(/\/+$/, ''),
+        model: env.LLM_MODEL || p.model || ''
+    };
+}
 const NOTICE = '이 답은 사이트에 정리된 법령과 판례만 보고 만든 참고용 안내예요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 
 let cache = null;
@@ -61,20 +82,34 @@ function buildMessages(question, grounds, precedents) {
     return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-async function callGroq(messages, key) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25000);
-    try {
-        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            signal: ctrl.signal,
-            headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model: MODEL, messages, temperature: 0.2, max_completion_tokens: 1200, reasoning_effort: 'low', include_reasoning: false })
-        });
-        if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error('groq ' + r.status + ' ' + t.slice(0, 200)); e.status = r.status; throw e; }
-        const j = await r.json();
-        return ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
-    } finally { clearTimeout(timer); }
+// 시스템 지시를 못 받는 모델이 있어서, 그럴 땐 지시를 질문 앞에 붙여 한 번 더 보내요
+const mergeSystem = messages => [{ role: 'user', content: messages.map(m => m.content).join('\n\n') }];
+// 생각 과정(<think>…</think>)을 답에 섞어 보내는 모델이 있어서 지워요
+const stripThinking = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<thought>[\s\S]*?<\/thought>/gi, '').trim();
+
+async function callLLM(messages, cfg) {
+    const once = async msgs => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 25000);
+        try {
+            const headers = { 'Authorization': 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
+            if (cfg.provider === 'openrouter') headers['X-Title'] = 'agency-finder';
+            const r = await fetch(cfg.base + '/chat/completions', {
+                method: 'POST',
+                signal: ctrl.signal,
+                headers,
+                body: JSON.stringify({ model: cfg.model, messages: msgs, temperature: 0.2, max_tokens: 1200 })
+            });
+            if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error(cfg.provider + ' ' + r.status + ' ' + t.slice(0, 300)); e.status = r.status; e.body = t; throw e; }
+            const j = await r.json();
+            return stripThinking(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
+        } finally { clearTimeout(timer); }
+    };
+    try { return await once(messages); }
+    catch (e) {
+        if (e.status === 400 && /system|instruction|developer/i.test(e.body || '')) return once(mergeSystem(messages));
+        throw e;
+    }
 }
 
 // 답에 자료에 없는 판례 번호가 섞였는지 확인
@@ -115,11 +150,11 @@ async function handler(req, res) {
         return send(200, { status: 'no_ground', grounds: [], precedents: [], answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' });
     }
 
-    const key = process.env.GROQ_API_KEY;
-    if (!key) return send(200, { status: 'no_key', grounds: grounds.map(pub), precedents: precedents.map(pub), answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' });
+    const cfg = llmConfig();
+    if (!cfg.key || !cfg.base || !cfg.model) return send(200, { status: 'no_key', grounds: grounds.map(pub), precedents: precedents.map(pub), answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' });
 
     let answer = '';
-    try { answer = await callGroq(buildMessages(question, grounds, precedents), key); }
+    try { answer = await callLLM(buildMessages(question, grounds, precedents), cfg); }
     catch (e) {
         console.error(e.message);
         const busy = e.status === 429;
@@ -137,4 +172,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA };
+module.exports._test = { retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };

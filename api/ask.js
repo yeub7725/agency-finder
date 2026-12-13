@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { buildIndex, parseCsv, precedentDocs, newestFirst, CASE_DA } = require('../lib/lawSearch');
+const { buildIndex, parseCsv, precedentDocs, newestFirst, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
@@ -38,7 +38,16 @@ function loadData() {
     const site = JSON.parse(fs.readFileSync(path.join(dir, 'site_law.json'), 'utf8'));
     let csvRows = [];
     try { csvRows = parseCsv(fs.readFileSync(path.join(dir, 'precedents.csv'), 'utf8')); } catch (e) { csvRows = []; }
-    const grounds = site.filter(d => d.kind === 'law' || d.kind === 'note');
+    // 직접 넣은 조문(statutes.csv)과 메모(notes 폴더)도 근거로 써요
+    let statutes = [];
+    try { statutes = statuteDocs(parseCsv(fs.readFileSync(path.join(dir, 'statutes.csv'), 'utf8'))); } catch (e) { statutes = []; }
+    let notes = [];
+    try {
+        fs.readdirSync(path.join(dir, 'notes')).filter(f => /\.(md|txt)$/i.test(f) && !/^readme/i.test(f)).sort().forEach(f => {
+            notes = notes.concat(noteDocs(fs.readFileSync(path.join(dir, 'notes', f), 'utf8'), f));
+        });
+    } catch (e) { notes = []; }
+    const grounds = statutes.concat(site.filter(d => d.kind === 'law' || d.kind === 'note'), notes);
     const precs = precedentDocs(csvRows, site);
     cache = { groundIdx: buildIndex(grounds), precIdx: buildIndex(precs), counts: { grounds: grounds.length, precedents: precs.length } };
     return cache;

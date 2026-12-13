@@ -3,6 +3,10 @@
     "api/ask.js": {
       "includeFiles": "data/law/**",
       "maxDuration": 30
+    },
+    "api/base-rate.js": {
+      "includeFiles": "data/base_rate.json",
+      "maxDuration": 10
     }
   }
 }

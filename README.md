@@ -1,0 +1,43 @@
+# agency-finder
+
+REBP 사업운영2부 분쟁조정지원팀 임대차 분쟁 안내 사이트예요.
+주소를 넣으면 가까운 분쟁조정기관, 의사표시 기간, 최우선변제 금액, 전월세 전환 계산, 법령 질문(AI)을 보여 줘요.
+Vercel에서 `main` 브랜치가 실제 사이트로 배포돼요.
+
+## 폴더
+
+| 위치 | 내용 |
+|---|---|
+| `index.html` | 화면 전체 (한 파일) |
+| `api/ask.js` | 법령 질문창 서버 기능. 법제처 MCP에서 조문·대법원 판례를 받고 AI에 물어봐요 |
+| `api/base-rate.js` | 한국은행 기준금리 (ECOS) |
+| `api/reb-rate.js` | 지역별 전월세 전환율 (한국부동산원 R-ONE) |
+| `lib/` | 질문창이 쓰는 검색(`lawSearch.js`)과 법제처 MCP 연결(`lawMcp.js`) |
+| `data/priority_repayment.csv` | 최우선변제 기준표 |
+| `data/base_rate.json` | 기준금리 예비값 (ECOS 키가 없을 때) |
+| `data/geo/` | 지도 경계 (시도·시군구·행정동) |
+| `data/law/` | 질문창 근거 자료: `site_law.json`(사이트 법령 탭), `statutes.csv`(조문), `precedents.csv`(대법원 판례), `notes/`(직접 넣는 메모) |
+| `docs/` | 화면 탭에 보이는 안내 PDF 3개 |
+| `assets/` | 로고 이미지 |
+| `scripts/build_site_law.js` | 사이트 법령 탭 내용을 `data/law/site_law.json`으로 다시 뽑는 도구 (필요할 때만) |
+| `vercel.json` | 서버 기능 실행 시간 설정 |
+
+## Vercel 환경변수
+
+키 값은 Vercel 설정에만 넣고, 이 저장소나 화면에는 절대 넣지 않아요.
+
+| 이름 | 필요 | 내용 |
+|---|---|---|
+| `LLM_API_KEY` | 질문창 | Google AI Studio 키 |
+| `LLM_PROVIDER` | 선택 | `google`(기본) 또는 `openrouter` |
+| `LLM_MODEL`, `LLM_BASE_URL` | 선택 | 모델이나 서비스 주소를 바꿀 때만 |
+| `REB_API_KEY` | 전환율 | 한국부동산원 R-ONE Open API 인증키 |
+| `REB_STATBL_ID`, `REB_ITM_ID` | 선택 | 전환율 통계표를 직접 정할 때만 |
+| `ECOS_API_KEY` | 선택 | 한국은행 ECOS 키 (없으면 `data/base_rate.json` 값) |
+| `LAW_MCP` | 선택 | `off`면 법제처 MCP를 쓰지 않고 저장소 자료만 써요 |
+
+환경변수를 바꾼 뒤에는 다시 배포해야 반영돼요.
+
+## 출처
+
+지도 경계: 통계청 SGIS, vuski/admdongkor (CC BY 4.0). 법령·판례: 국가법령정보센터. 전환율: 한국부동산원 R-ONE. 기준금리: 한국은행 ECOS.

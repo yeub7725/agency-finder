@@ -1,6 +1,6 @@
 // 법령 질문창 서버 기능 (Vercel).
 // AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
-//   LLM_PROVIDER : google(기본) | openrouter | groq | mistral
+//   LLM_PROVIDER : google(기본) | openrouter
 //   LLM_API_KEY  : 그 서비스에서 만든 키
 //   LLM_MODEL    : (선택) 모델 이름을 바꿀 때만
 //   LLM_BASE_URL : (선택) 위 목록에 없는 OpenAI 호환 서비스를 쓸 때만
@@ -16,16 +16,14 @@ const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
 const PER_DAY = 40;           // 한 사람(IP)당 하루 40번
 const PROVIDERS = {
     google: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemma-4-31b-it' },
-    openrouter: { base: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free' },
-    groq: { base: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
-    mistral: { base: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' }
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free' }
 };
 function llmConfig(env = process.env) {
-    const name = String(env.LLM_PROVIDER || (env.GROQ_API_KEY && !env.LLM_API_KEY ? 'groq' : 'google')).trim().toLowerCase();
+    const name = String(env.LLM_PROVIDER || 'google').trim().toLowerCase();
     const p = PROVIDERS[name] || {};
     return {
         provider: name,
-        key: env.LLM_API_KEY || (name === 'groq' ? env.GROQ_API_KEY : '') || '',
+        key: env.LLM_API_KEY || '',
         base: String(env.LLM_BASE_URL || p.base || '').replace(/\/+$/, ''),
         model: env.LLM_MODEL || p.model || ''
     };

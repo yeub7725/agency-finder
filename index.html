@@ -542,7 +542,7 @@
         <div class="search-header">
             <div class="title-row">
                 <h1 id="site-title"><span class="t-brand">REBP</span> 사업운영2부 분쟁조정지원팀</h1>
-                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="logo-emblem.png" alt="알이비파트너스(주)" width="46" height="46"></a>
+                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="assets/logo-emblem.png" alt="알이비파트너스(주)" width="46" height="46"></a>
             </div>
 
             <div class="search-row">
@@ -1056,7 +1056,7 @@
                     <div class="law-content" style="line-height: 1.6;">
                         <span style="color: #000000; font-size: 13.5px; font-weight: 900;">대법공 신청방법</span><br>   
                         <div style="margin-top: 15px; text-align: center;">
-                            <iframe src="./klac.pdf" title="대법공" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
+                            <iframe src="./docs/klac-guide.pdf" title="대법공" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
                         </div>
                     </div>
                 </div>
@@ -1069,7 +1069,7 @@
                     <div class="law-content" style="line-height: 1.6;">
                         <span style="color: #000000; font-size: 13.5px; font-weight: 900;">부동산원 신청방법</span><br>   
                         <div style="margin-top: 15px; text-align: center;">
-                            <iframe src="./REB1.pdf" title="부동산원 신청방법" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
+                            <iframe src="./docs/reb-application-guide.pdf" title="부동산원 신청방법" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
                         </div>
                     </div>
                 </div>
@@ -1083,7 +1083,7 @@
                     <div class="law-content" style="line-height: 1.6;">
                         <span style="color: #000000; font-size: 13.5px; font-weight: 900;">법무부·국토교통부 공인 주택임대차 표준계약서</span><br>   
                         <div style="margin-top: 15px; text-align: center;">
-                            <iframe src="./1.pdf" title="주택임대차 표준계약서 양식" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
+                            <iframe src="./docs/standard-lease-contract.pdf" title="주택임대차 표준계약서 양식" style="width: 100%; height: 500px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
                         </div>
                     </div>
                 </div>
@@ -2408,7 +2408,7 @@ const MapView = (() => {
     };
 })();
 
-// ===== 법령 질문창 (서버 기능 /api/ask 가 Groq에 물어봐요. 키는 서버에만 있어요) =====
+// ===== 법령 질문창 (서버 기능 /api/ask 가 AI(Google AI Studio)에 물어봐요. 키는 서버에만 있어요) =====
 function openLawPanel(id) {
     const panel = document.getElementById(id);
     if (!panel) return;

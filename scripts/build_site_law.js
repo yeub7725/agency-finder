@@ -1,5 +1,5 @@
 // index.html의 기존 법령 탭(차임/보증금 증감 ~ 손해배상) 내용을 질문창 검색용 자료로 뽑아요.
-// 실행: npm i jsdom 후  node tools/build_site_law.js  → data/law/site_law.json
+// 실행: npm i jsdom 후  node scripts/build_site_law.js  → data/law/site_law.json
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');

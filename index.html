@@ -302,6 +302,17 @@
 
 
 .info-panel { display: none; }
+#kmap { width: 100%; height: 560px; border: 1px solid #e2e8f0; border-radius: 4px; }
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 8px; }
+.map-info { font-size: 12px; color: #64748b; text-align: right; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 8px 0 4px; }
+.lg-item { display: inline-flex; align-items: center; gap: 5px; }
+.lg-item i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; opacity: 0.75; border: 1px solid #cbd5e1; }
+.lg-item i.lg-dash { background: transparent; border: 2px dashed #b45309; opacity: 1; }
+.map-credit { font-size: 11px; color: #94a3b8; line-height: 1.4; padding-top: 2px; }
+.map-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #1e40af; color: #fff; font-size: 12px; font-weight: 900; margin-right: 6px; flex-shrink: 0; }
+.map-office { display: inline-flex; align-items: center; background: #fff; border: 2px solid #1e40af; border-radius: 14px; padding: 2px 10px 2px 3px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+.map-dist { background: #1e40af; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .info-panel.active { display: block; }
     /* 1. 오른쪽 창 전체 틀 (화면 끝까지 쓰되 탭이 늘어나는 건 방지) */
 #category-container {
@@ -540,7 +551,8 @@
         </div>
 </div> <div id="category-container" style="position: absolute; left: calc(100% + 0px); top: 180px; width: 1345px; z-index: 1000;"> 
 <div class="category-box">
-            <button class="category-btn active" onclick="showCategoryContent('charges/deposits increase/decrease', this)">차임/보증금 증감</button>
+            <button class="category-btn active" onclick="showCategoryContent('map-panel', this)">지도</button>
+            <button class="category-btn" onclick="showCategoryContent('charges/deposits increase/decrease', this)">차임/보증금 증감</button>
             <button class="category-btn" onclick="showCategoryContent('lease period', this)">임대차 기간</button>
             <button class="category-btn" onclick="showCategoryContent('deposit return', this)">보증금 반환</button>
             <button class="category-btn" onclick="showCategoryContent('crepair obligations', this)">유지수선 의무</button>
@@ -553,7 +565,17 @@
         </div>
 <div class="category-content-box">
             
-            <div id="charges/deposits increase/decrease" class="info-panel active">
+            <div id="map-panel" class="info-panel active">
+                <div class="map-toolbar">
+                    <span>최우선변제 지도 · <b id="map-basis">-</b> · <span id="map-mode">-</span> 단위로 색칠</span>
+                    <span id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</span>
+                </div>
+                <div id="kmap"></div>
+                <div id="map-legend" class="map-legend"></div>
+                <div class="map-credit">지도 색은 행정동 경계로 칠한 참고용이에요. 정확한 금액은 주소를 검색해서 최우선변제 박스에서 확인해 주세요.<br>
+                    행정동 경계: 통계청 SGIS(공공누리 제1유형), vuski/admdongkor(CC BY 4.0) 가공 자료를 단순화해서 사용 · https://github.com/vuski/admdongkor</div>
+            </div>
+            <div id="charges/deposits increase/decrease" class="info-panel">
                 <div class="law-item">
                     <div class="law-title">
                         <a href="https://www.law.go.kr/법령/주택임대차보호법/제6조의3" target="_blank" style="color: var(--gov-blue); text-decoration: none; font-weight: 900;">주임법 제6조의3</a>
@@ -1193,7 +1215,7 @@ function regionFromRegionCode(result) {
     const dongs = [];
     if (b.region_3depth_name) dongs.push(b.region_3depth_name.split(' ')[0]);
     if (h && h.region_3depth_name) dongs.push(h.region_3depth_name);
-    return { sido: normalizeSido(b.region_1depth_name), sgg: (b.region_2depth_name || '').split(' ')[0], dongs };
+    return fixRegion(b.region_1depth_name, b.region_2depth_name, dongs);
 }
 function selectItem(item) {
     if (!item) return;
@@ -1258,17 +1280,18 @@ function findNearest(lat, lng, fullAddress) {
         filtered.filter(o => o.score > 0).sort((a, b) => b.score - a.score || a.dist - b.dist).slice(0, 2) :
         filtered.filter(o => o.score > 0).sort((a, b) => b.score - a.score || a.dist - b.dist).slice(0, 1);
     displayResults(finalResults);
+    MapView.setPick(lat, lng, fullAddress, finalResults);
 }
 
 function displayResults(recData) {
     const officeList = document.getElementById("office-list");
     officeList.innerHTML = `<span class="section-title">관할기관 안내</span>`;
-    recData.forEach((o) => {
+    recData.forEach((o, i) => {
         let displayName = o.name.includes("(지자체)") ? o.name.replace("(지자체)", `<span class="office-name-sub">(지자체)</span>`) : o.name;
         officeList.innerHTML += `
             <div class="office-card recommend">
                 <div class="card-top">
-                    <span class="office-name">${displayName}</span>
+                    <span class="office-name"><span class="map-num">${i + 1}</span>${displayName}</span>
                     <div class="meta-info">
                         <span class="zone-text">${o.displayCover}</span> <span class="dist-text">(${o.dist.toFixed(1)}km)</span>
                     </div>
@@ -1342,6 +1365,7 @@ function showCategoryContent(contentId, clickedButton) {
     
   
     clickedButton.classList.add('active');
+    if (contentId === 'map-panel') MapView.onShow();
 }
     
 </script>
@@ -1516,6 +1540,21 @@ function normalizeSido(s) {
     return '';
 }
 
+// 2026년 행정구역 개편 대응: 새 이름을 표의 옛 이름으로 맞춤
+// (인천 검단구·서해구 → 서구, 영종구·제물포구 → 중구(동구), 전남광주통합특별시 → 광주 5개 구 / 전남)
+const GWANGJU_GU = ['동구', '서구', '남구', '북구', '광산구'];
+const SGG_ALIAS = { '인천': { '검단구': ['서구'], '서해구': ['서구'], '영종구': ['중구'], '제물포구': ['중구', '동구'] } };
+function fixRegion(sidoRaw, sggRaw, dongs) {
+    const sgg = (sggRaw || '').split(' ')[0].replace(/^(.+?시)(.+구)$/, '$1'); // '용인시 수지구', '수원시장안구' → 시 이름
+    let sido = normalizeSido(sidoRaw);
+    if (!sido && /전남광주/.test(sidoRaw || '')) sido = GWANGJU_GU.includes(sgg) ? '광주' : '전남';
+    return { sido, sgg, dongs: dongs || [] };
+}
+function sggCandidates(sido, sgg) {
+    if (!sgg) return [];
+    return [sgg].concat((SGG_ALIAS[sido] && SGG_ALIAS[sido][sgg]) || []);
+}
+
 // CSV 한 줄씩 나누기 (따옴표 안의 쉼표 처리)
 function parsePriorityCsv(text) {
     const rows = [];
@@ -1556,24 +1595,20 @@ function regionFromKakao(item) {
     const dongs = [];
     if (a.region_3depth_name) dongs.push(a.region_3depth_name.split(' ')[0]);
     if (a.region_3depth_h_name) dongs.push(a.region_3depth_h_name);
-    return {
-        sido: normalizeSido(a.region_1depth_name),
-        sgg: (a.region_2depth_name || '').split(' ')[0],
-        dongs
-    };
+    return fixRegion(a.region_1depth_name, a.region_2depth_name, dongs);
 }
 
 // 손으로 친 주소 글자 → { sido, sgg, dongs }
 function regionFromText(text) {
     const t = (text || '').trim().split(/\s+/).filter(Boolean);
-    let sido = '', i = 0;
-    if (t.length && normalizeSido(t[0])) { sido = normalizeSido(t[0]); i = 1; }
+    let sidoRaw = '', i = 0;
+    if (t.length && (normalizeSido(t[0]) || /전남광주/.test(t[0]))) { sidoRaw = t[0]; i = 1; }
     let sgg = '';
     if (t[i] && /(시|군|구)$/.test(t[i])) { sgg = t[i]; i++; }
     if (t[i] && /구$/.test(t[i]) && /시$/.test(sgg)) i++; // '용인시 수지구'
     const dongs = [];
     for (; i < t.length; i++) if (/(동|가|읍|면)$/.test(t[i])) dongs.push(t[i]);
-    return { sido, sgg, dongs };
+    return fixRegion(sidoRaw, sgg, dongs);
 }
 
 // 숫자 빼기: '송도1동' → '송도동'
@@ -1590,6 +1625,7 @@ function findPriorityRow(data, law, dateStr, region) {
     let { sido, sgg, dongs } = region || { sido: '', sgg: '', dongs: [] };
     // 군위군은 2023-07-01에 대구로 편입. 그 전은 경북
     if (sido === '대구' && sgg === '군위군' && dateStr < '2023-07-01') sido = '경북';
+    const sggs = sggCandidates(sido, sgg);
     const dv = dongVariants(dongs || []);
     let best = null, bestScore = -1;
     rows.forEach(r => {
@@ -1597,14 +1633,14 @@ function findPriorityRow(data, law, dateStr, region) {
         let s = -1;
         if (r.level === '기타') s = 0;
         else if (r.level === '시도') { if (sido && p[0] === sido) s = 1; }
-        else if (r.level === '시군구') { if (sgg && p[1] === sgg && (!sido || p[0] === sido)) s = 2; }
-        else if (r.level === '동') { if (sgg && p[1] === sgg && dv.includes(p[2]) && (!sido || p[0] === sido)) s = 3; }
+        else if (r.level === '시군구') { if (sggs.includes(p[1]) && (!sido || p[0] === sido)) s = 2; }
+        else if (r.level === '동') { if (sggs.includes(p[1]) && dv.includes(p[2]) && (!sido || p[0] === sido)) s = 3; }
         if (s > bestScore) { best = r; bestScore = s; }
     });
     // 동 목록이 없는 특수지역(예: 시흥 반월특수지역) 안내
     let zoneNote = '';
     if (best && !best.inquiry) {
-        const z = rows.find(r => r.level === '구역' && r.inquiry && r.parts.length >= 3 && r.parts[1] === sgg && (!sido || r.parts[0] === sido));
+        const z = rows.find(r => r.level === '구역' && r.inquiry && r.parts.length >= 3 && sggs.includes(r.parts[1]) && (!sido || r.parts[0] === sido));
         if (z) zoneNote = z.parts.slice(2).join(' ').replace(/\(.*\)$/, '');
     }
     return { row: best, score: bestScore, zoneNote, sidoKnown: !!sido };
@@ -1638,7 +1674,7 @@ let selectedAddressName = '';
 
 fetch('data/priority_repayment.csv', { cache: 'no-cache' })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(t => { priorityData = parsePriorityCsv(t); analyzePriorityRepayment(); })
+    .then(t => { priorityData = parsePriorityCsv(t); analyzePriorityRepayment(); if (typeof MapView !== 'undefined') MapView.refresh(); })
     .catch(e => { console.error('최우선변제 표 불러오기 실패:', e); priorityLoadError = true; analyzePriorityRepayment(); });
 
 function analyzePriorityRepayment() {
@@ -1757,7 +1793,243 @@ inputFields.forEach(id => {
 });
 document.querySelectorAll('input[name="bldgType"]').forEach(radio => {
     radio.addEventListener('change', analyzePriorityRepayment);
+    radio.addEventListener('change', () => MapView.refresh());
 });
+['yy', 'mm', 'dd', 'sy', 'sm', 'sd'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => MapView.refresh());
+});
+
+// ========================================================
+// 10 지도 탭: 검색 주소·기관 마커, 직선 거리, 최우선변제 색칠
+// 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 vuski/admdongkor(CC BY 4.0)가 가공한 것을 단순화
+// ========================================================
+const MapView = (() => {
+    let map = null, pick = null, pickLayers = [], redrawTimer = null;
+    const geo = { sido: null, sgg: null, dongIndex: null, dong: {}, loading: {} };
+    const polyCache = new Map(); // 도형 key → kakao Polygon 배열
+    let shown = new Set(), basisKey = '';
+    const PALETTE = ['#1e40af', '#2563eb', '#60a5fa', '#a5c8fa', '#dbeafe', '#eef4ff'];
+    const INQ_COLOR = '#9ca3af';
+
+    const loadJson = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error(url + ' ' + r.status)));
+    function isActive() {
+        const panel = document.getElementById('map-panel');
+        const cat = document.getElementById('category-container');
+        return panel && panel.classList.contains('active') && cat && cat.style.display !== 'none';
+    }
+    function ensureMap() {
+        if (map) return map;
+        if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.Map) return null;
+        map = new kakao.maps.Map(document.getElementById('kmap'), { center: new kakao.maps.LatLng(36.4, 127.8), level: 12 });
+        map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+        kakao.maps.event.addListener(map, 'idle', scheduleRedraw);
+        return map;
+    }
+
+    // 지금 계산 기준: 주택/상가, 설정일 > 계약일 > 오늘
+    function currentBasis() {
+        const typeEl = document.querySelector('input[name="bldgType"]:checked');
+        const law = (typeEl && typeEl.value === 'com') ? '상가' : '주택';
+        const v = id => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
+        const setDate = toIsoDate(v('sy'), v('sm'), v('sd'));
+        const cDate = toIsoDate(v('yy'), v('mm'), v('dd'));
+        const t = new Date();
+        const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+        const date = setDate || cDate || today;
+        return { law, date, from: setDate ? '설정일' : (cDate ? '계약일' : '오늘') };
+    }
+
+    // 이 기간·법의 금액 단계(최우선변제금 큰 순) → 색
+    function tiers(basis) {
+        const rows = priorityData.filter(r => r.law === basis.law && r.start <= basis.date && (!r.end || basis.date <= r.end) && r.level !== '구역');
+        const amts = [...new Set(rows.filter(r => !r.inquiry).map(r => r.priority_amt))].sort((a, b) => b - a);
+        const label = {};
+        rows.forEach(r => { if (!r.inquiry && !label[r.priority_amt]) label[r.priority_amt] = r; });
+        const dongSggs = new Set(rows.filter(r => r.level === '동').map(r => r.parts[0] + ' ' + r.parts[1]));
+        return { amts, label, dongSggs, rows };
+    }
+
+    // 동 도형용 동 이름 후보: 이름 그대로, 숫자 뺀 것, 같은 구의 표 동 이름이 들어 있으면 그것도 ('불로대곡동' → 불로동, 대곡동)
+    function dongCandidates(dn, sido, sgg, T) {
+        const c = [dn];
+        const stem = dn.replace(/[0-9·.]/g, '').replace(/동$/, '');
+        const sggs = sggCandidates(sido, sgg);
+        T.rows.forEach(r => {
+            if (r.level === '동' && r.parts[0] === sido && sggs.includes(r.parts[1])) {
+                const s = r.parts[2].replace(/동$/, '');
+                if (s.length >= 2 && stem.includes(s)) c.push(r.parts[2]);
+            }
+        });
+        return c;
+    }
+
+    function styleFor(f, mode, basis, T) {
+        const p = f.properties;
+        const region = fixRegion(p.sd, p.sg, []);
+        region.sido = p.sd;
+        if (mode === 'dong') region.dongs = dongCandidates(p.dn, region.sido, region.sgg, T);
+        const res = findPriorityRow(priorityData, basis.law, basis.date, region);
+        const row = res.row;
+        let fill = '#ffffff', op = 0.05, dashed = false, info = null;
+        if (row && row.inquiry) { fill = INQ_COLOR; op = 0.55; }
+        else if (row) {
+            const i = Math.min(T.amts.indexOf(row.priority_amt), PALETTE.length - 1);
+            fill = PALETTE[Math.max(i, 0)]; op = 0.5;
+        }
+        if (mode !== 'dong' && sggCandidates(region.sido, region.sgg).some(s => T.dongSggs.has(region.sido + ' ' + s))) dashed = true;
+        if (row) info = row;
+        return { fill, op, dashed, info };
+    }
+
+    function bboxOf(f) {
+        if (f._bbox) return f._bbox;
+        let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+        const walk = c => { if (typeof c[0] === 'number') { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; } else c.forEach(walk); };
+        walk(f.geometry.coordinates);
+        return (f._bbox = [x0, y0, x1, y1]);
+    }
+    function viewBox() {
+        const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast();
+        return [sw.getLng(), sw.getLat(), ne.getLng(), ne.getLat()];
+    }
+    const hits = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
+
+    function toPaths(f) {
+        if (f._paths) return f._paths;
+        const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+        return (f._paths = polys.map(rings => rings.map(ring => ring.map(c => new kakao.maps.LatLng(c[1], c[0])))));
+    }
+
+    function draw(key, f, opts) {
+        let polys = polyCache.get(key);
+        if (!polys) {
+            polys = opts.line
+                ? [].concat(...toPaths(f).map(rings => rings.map(ring => new kakao.maps.Polyline({ path: ring.concat([ring[0]]), zIndex: opts.z || 1 }))))
+                : toPaths(f).map(path => new kakao.maps.Polygon({ path, zIndex: opts.z || 1 }));
+            polyCache.set(key, polys);
+            if (opts.info !== undefined) polys.forEach(pg => kakao.maps.event.addListener(pg, 'click', () => showInfo(pg._info, pg._name)));
+        }
+        polys.forEach(pg => {
+            const o = { strokeColor: opts.stroke, strokeWeight: opts.weight, strokeOpacity: opts.sop == null ? 0.9 : opts.sop, strokeStyle: opts.dashed ? 'shortdash' : 'solid' };
+            if (!opts.line) { o.fillColor = opts.fill; o.fillOpacity = opts.op; }
+            pg.setOptions(o);
+            pg._info = opts.info; pg._name = opts.name;
+            if (!shown.has(key)) pg.setMap(map);
+        });
+        return key;
+    }
+
+    function showInfo(row, name) {
+        const el = document.getElementById('map-info');
+        if (!row) { el.innerText = name || ''; return; }
+        el.innerText = row.inquiry ? `${name}: 해당 지자체 문의 (개발지역이라 동 일부만 해당될 수 있어요)`
+            : `${name}: ${row.class} · 보증금 ${row.max_deposit.toLocaleString()}만 원 이하 · 최우선변제 최대 ${row.priority_amt.toLocaleString()}만 원`;
+    }
+
+    function modeFor(level) { return level >= 11 ? 'sido' : (level >= 8 ? 'sgg' : 'dong'); }
+
+    function scheduleRedraw() { clearTimeout(redrawTimer); redrawTimer = setTimeout(redraw, 120); }
+
+    async function redraw() {
+        if (!map || !isActive()) return;
+        const basis = currentBasis();
+        const level = map.getLevel(), mode = modeFor(level);
+        document.getElementById('map-basis').innerText = `${basis.law} · ${basis.date} 기준(${basis.from})`;
+        document.getElementById('map-mode').innerText = mode === 'sido' ? '시도' : (mode === 'sgg' ? '시군구' : '동');
+        if (!priorityData) { document.getElementById('map-legend').innerText = '최우선변제 표를 불러오는 중이에요.'; return; }
+        try {
+            if (!geo.sgg) geo.sgg = await loadJson('data/geo/sgg.json');
+            if (!geo.sido) geo.sido = await loadJson('data/geo/sido.json');
+            if (!geo.dongIndex) geo.dongIndex = await loadJson('data/geo/dong/index.json');
+        } catch (e) { console.error(e); document.getElementById('map-legend').innerText = '경계 데이터를 불러오지 못했어요.'; return; }
+        const vb = viewBox();
+        if (mode === 'dong') {
+            const need = geo.dongIndex.filter(d => hits(d.bbox, vb) && !geo.dong[d.code]);
+            await Promise.all(need.map(d => geo.loading[d.code] || (geo.loading[d.code] = loadJson(`data/geo/dong/${d.code}.json`).then(j => { geo.dong[d.code] = j; }).catch(console.error))));
+            if (modeFor(map.getLevel()) !== 'dong') return; // 기다리는 사이 확대 정도가 바뀜
+        }
+        const T = tiers(basis);
+        const bk = basis.law + basis.date;
+        const want = new Set();
+        const restyle = bk !== basisKey;
+        basisKey = bk;
+        const put = (key, f, opts) => { want.add(key); if (restyle || !shown.has(key) || !polyCache.has(key)) draw(key, f, opts); };
+
+        if (mode === 'dong') {
+            Object.entries(geo.dong).forEach(([code, fc]) => fc.features.forEach(f => {
+                if (!hits(bboxOf(f), vb)) return;
+                const st = styleFor(f, 'dong', basis, T);
+                put('d' + f.properties.id, f, { fill: st.fill, op: st.op, stroke: '#ffffff', weight: 1, info: st.info, name: `${f.properties.sg} ${f.properties.dn}` });
+            }));
+        } else {
+            geo.sgg.features.forEach(f => {
+                if (!hits(bboxOf(f), vb)) return;
+                const st = styleFor(f, 'sgg', basis, T);
+                const sw = mode === 'sgg' ? (st.dashed ? 2 : 1) : 0;
+                put('g' + f.properties.sgg + mode, f, { fill: st.fill, op: st.op, stroke: st.dashed ? '#b45309' : '#ffffff', weight: sw, dashed: st.dashed, info: st.info, name: `${f.properties.sd} ${f.properties.sg}` });
+            });
+        }
+        geo.sido.features.forEach(f => {
+            if (!hits(bboxOf(f), vb)) return;
+            put('s' + f.properties.sd + (mode === 'dong' ? 'd' : ''), f, { line: true, stroke: '#334155', weight: mode === 'dong' ? 1 : 2, sop: 0.8, z: 2 });
+        });
+        // 안 보이는 도형은 지도에서 내림
+        shown.forEach(k => { if (!want.has(k)) (polyCache.get(k) || []).forEach(pg => pg.setMap(null)); });
+        shown = want;
+        renderLegend(T, mode);
+    }
+
+    function renderLegend(T, mode) {
+        const el = document.getElementById('map-legend');
+        const items = T.amts.map((a, i) => {
+            const r = T.label[a];
+            return `<span class="lg-item"><i style="background:${PALETTE[Math.min(i, PALETTE.length - 1)]}"></i>${escapeHtml(r.class)} · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
+        });
+        if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
+        if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 달라요 (확대하면 동별로 보여요)</span>`);
+        el.innerHTML = items.join('');
+    }
+
+    // 검색 주소와 기관: 번호 마커, 직선, 거리
+    function drawPick() {
+        pickLayers.forEach(l => l.setMap(null));
+        pickLayers = [];
+        if (!pick || !map) return;
+        const home = new kakao.maps.LatLng(pick.lat, pick.lng);
+        const bounds = new kakao.maps.LatLngBounds();
+        bounds.extend(home);
+        pickLayers.push(new kakao.maps.Marker({ position: home, map, title: pick.address, zIndex: 5 }));
+        pick.offices.forEach((o, i) => {
+            const pos = new kakao.maps.LatLng(o.lat, o.lng);
+            bounds.extend(pos);
+            pickLayers.push(new kakao.maps.Polyline({ map, path: [home, pos], strokeWeight: 3, strokeColor: '#1e40af', strokeOpacity: 0.9, strokeStyle: 'solid', zIndex: 4 }));
+            pickLayers.push(new kakao.maps.CustomOverlay({ map, position: pos, yAnchor: 0.5, zIndex: 6,
+                content: `<div class="map-office"><span class="map-num">${i + 1}</span>${escapeHtml(o.name)}</div>` }));
+            const mid = new kakao.maps.LatLng((pick.lat + o.lat) / 2, (pick.lng + o.lng) / 2);
+            pickLayers.push(new kakao.maps.CustomOverlay({ map, position: mid, yAnchor: 0.5, zIndex: 6,
+                content: `<div class="map-dist">${o.dist.toFixed(1)}km</div>` }));
+        });
+        map.setBounds(bounds, 60, 60, 60, 60);
+        if (pick.offices.length === 0) map.setLevel(5);
+    }
+
+    return {
+        setPick(lat, lng, address, offices) {
+            pick = { lat, lng, address, offices: offices.map(o => ({ name: o.name, lat: o.lat, lng: o.lng, dist: o.dist })) };
+            if (isActive() && ensureMap()) { map.relayout(); drawPick(); scheduleRedraw(); }
+            else pick._pending = true;
+        },
+        onShow() {
+            if (!ensureMap()) return;
+            map.relayout();
+            if (pick && pick._pending) { pick._pending = false; drawPick(); }
+            scheduleRedraw();
+        },
+        refresh() { scheduleRedraw(); }
+    };
+})();
+
     </script>
 </body>
 </html>

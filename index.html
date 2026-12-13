@@ -445,6 +445,8 @@
 .ask-card-title a { color: inherit; text-decoration: none; }
 .ask-card-title a:hover { text-decoration: underline; }
 .ask-kind { display: inline-block; font-size: 11px; font-weight: 700; color: #475569; background: #e2e8f0; border-radius: 3px; padding: 0 5px; margin-right: 5px; }
+.ask-kind.lower { color: #9a3412; background: #ffedd5; }
+.ask-lower-note { font-size: 12px; color: #9a3412; margin: 2px 0 6px; }
 .ask-text { color: #334155; }
 .ask-more { border: none; background: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 0; margin-left: 4px; }
 .ask-answer { font-size: 14px; line-height: 1.7; color: #1e293b; white-space: pre-wrap; border-left: 3px solid var(--gov-blue); padding: 4px 0 4px 10px; }
@@ -2433,17 +2435,20 @@ const LawAsk = (() => {
         return `<span class="ask-short">${escapeHtml(t.slice(0, n))}…</span><span class="ask-full" style="display:none">${escapeHtml(t)}</span><button type="button" class="ask-more" onclick="this.previousElementSibling.style.display='inline';this.previousElementSibling.previousElementSibling.style.display='none';this.remove()">더 보기</button>`;
     }
     const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
-    function card(title, url, kind, text) {
+    function card(title, url, kind, text, kindClass) {
         const link = safeUrl(url) ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(title)}</a>` : escapeHtml(title);
-        return `<div class="ask-card"><div class="ask-card-title"><span class="ask-kind">${kind}</span>${link}</div><div class="ask-text">${clip(text, 160)}</div></div>`;
+        return `<div class="ask-card"><div class="ask-card-title"><span class="ask-kind${kindClass ? ' ' + kindClass : ''}">${kind}</span>${link}</div><div class="ask-text">${clip(text, 160)}</div></div>`;
     }
+    const precTitle = x => `${x.court || '대법원'} ${x.case_no}${x.decided ? ' (' + x.decided + ')' : ''}`;
     function render(r) {
         const out = [];
         const g = r.grounds || [], p = r.precedents || [];
         out.push('<div class="ask-sec"><div class="ask-sec-title">1. 근거 조문</div>' +
             (g.length ? g.map(x => card(x.title, x.url, kindLabel(x), x.text)).join('') : '<div class="ask-none">관련 조문을 찾지 못했어요.</div>') + '</div>');
-        out.push('<div class="ask-sec"><div class="ask-sec-title">2. 관련 대법원 판례 (최신순)</div>' +
-            (p.length ? p.map(x => card(`대법원 ${x.case_no}${x.decided ? ' (' + x.decided + ')' : ''}`, x.url, '판례', x.text)).join('') : '<div class="ask-none">자료에 관련 판례가 없어요.</div>') + '</div>');
+        const lower = p.length && p.every(x => x.level === 'lower');
+        out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '2. 관련 판례 (하급심 참고, 최신순)' : '2. 관련 대법원 판례 (최신순)') + '</div>' +
+            (lower ? '<div class="ask-lower-note">맞는 대법원 판례가 없어 고등법원·지방법원 판결을 참고로 보여 드려요. 확정된 기준은 아니에요.</div>' : '') +
+            (p.length ? p.map(x => x.level === 'lower' ? card(precTitle(x), x.url, '하급심 참고', x.text, 'lower') : card(precTitle(x), x.url, '판례', x.text)).join('') : '<div class="ask-none">자료에 관련 판례가 없어요.</div>') + '</div>');
         let interp;
         if (r.status === 'ok') interp = `<div class="ask-answer">${escapeHtml(r.answer)}</div>`;
         else if (r.status === 'no_ground') interp = '<div class="ask-answer">근거 없음</div>';

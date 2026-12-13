@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { buildIndex, parseCsv, precedentDocs, newestFirst, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
+const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const lawMcp = require('../lib/lawMcp');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
@@ -70,7 +70,7 @@ function limited(ip, now = Date.now()) {
 function retrieve(question) {
     const { groundIdx, precIdx } = loadData();
     const grounds = groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc);
-    const precedents = precIdx.search(question, { limit: 3, min: 0.15 }).map(r => r.doc).sort(newestFirst);
+    const precedents = choosePrecedents(precIdx.search(question, { limit: 6, min: 0.15 }).map(r => r.doc));
     return { grounds, precedents };
 }
 
@@ -86,23 +86,24 @@ async function withLive(question, local, env = process.env, opts = {}) {
         return Object.assign({ live: false }, local);
     }
     const grounds = live.grounds.concat(local.grounds).slice(0, 5);
-    const seen = new Set();
-    const precedents = live.precedents.concat(local.precedents)
-        .filter(p => CASE_DA.test(p.case_no || '') && !seen.has(p.case_no) && seen.add(p.case_no))
-        .sort(newestFirst).slice(0, 3);
+    // 대법원 판례가 하나라도 있으면 대법원만, 없으면 하급심 참고
+    const precedents = choosePrecedents(live.precedents.concat(local.precedents));
     return { grounds, precedents, live: live.grounds.length + live.precedents.length > 0 };
 }
 
 function buildMessages(question, grounds, precedents) {
     const src = [];
     grounds.forEach((g, i) => src.push(`[근거${i + 1}] ${g.title}\n${g.text}`));
-    precedents.forEach((p, i) => src.push(`[판례${i + 1}] 대법원 ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''}\n${p.text}`));
+    precedents.forEach((p, i) => src.push(p.level === 'lower'
+        ? `[하급심참고${i + 1}] ${p.court} ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''} (하급심 판결, 참고용)\n${p.text}`
+        : `[판례${i + 1}] 대법원 ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''}\n${p.text}`));
     const system = [
         '너는 한국 주택·상가 임대차 법률 정보를 쉽게 풀어 주는 도우미야.',
         '반드시 아래 [근거]와 [판례] 자료에 적힌 내용만 써. 자료에 없는 조문, 판례 번호, 숫자, 기간은 절대 지어내지 마.',
         '자료로 질문에 답할 수 없으면 다른 말 없이 "근거 없음"이라고만 써.',
         '근거끼리 내용이 부딪치면 가장 최근 대법원 판례([판례] 중 가장 최신)를 따르고 그렇게 했다고 밝혀.',
-        '문장마다 어떤 자료에서 나왔는지 [근거1], [판례1]처럼 붙여.',
+        '[하급심참고]는 고등법원·지방법원 판결이라 확정된 기준이 아니야. 참고 사례로만 쓰고, 쓸 때는 "하급심 판결로 참고 사례"라고 밝혀. 대법원 판례나 조문과 부딪치면 대법원 판례와 조문을 따라.',
+        '문장마다 어떤 자료에서 나왔는지 [근거1], [판례1], [하급심참고1]처럼 붙여.',
         '쉬운 한국어로, 6문장 이내로, 결론을 먼저 써. 머리말·인사·면책 문구는 쓰지 마(사이트가 따로 붙여).'
     ].join('\n');
     const user = `자료:\n${src.join('\n\n')}\n\n질문: ${question}`;
@@ -149,7 +150,7 @@ function unknownCases(answer, precedents, grounds) {
     return found.map(s => s.replace(/\s/g, '')).filter(c => !known.has(c));
 }
 
-const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', from: d.from || '' });
+const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '' });
 
 async function handler(req, res) {
     const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };

@@ -307,8 +307,10 @@
 .map-info { font-size: 12px; color: #64748b; text-align: right; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 8px 0 4px; }
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
-.lg-item i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; opacity: 0.75; border: 1px solid #cbd5e1; }
-.lg-item i.lg-dash { background: transparent; border: 2px dashed #b45309; opacity: 1; }
+.lg-item i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; opacity: 0.45; border: 1px solid #cbd5e1; }
+.lg-item i.lg-dash { background: transparent; border: 1.5px dashed #6b7280; opacity: 1; }
+.lg-law { font-weight: 600; color: #334155; }
+.lg-wait { color: #64748b; }
 .map-credit { font-size: 11px; color: #94a3b8; line-height: 1.4; padding-top: 2px; }
 .map-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #1e40af; color: #fff; font-size: 12px; font-weight: 900; margin-right: 6px; flex-shrink: 0; }
 .map-office { display: inline-flex; align-items: center; background: #fff; border: 2px solid #1e40af; border-radius: 14px; padding: 2px 10px 2px 3px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
@@ -567,7 +569,7 @@
             
             <div id="map-panel" class="info-panel active">
                 <div class="map-toolbar">
-                    <span>최우선변제 지도 · <b id="map-basis">-</b> · <span id="map-mode">-</span> 단위로 색칠</span>
+                    <span id="map-head">최우선변제 지도</span>
                     <span id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</span>
                 </div>
                 <div id="kmap"></div>
@@ -1809,8 +1811,14 @@ const MapView = (() => {
     const geo = { sido: null, sgg: null, dongIndex: null, dong: {}, loading: {} };
     const polyCache = new Map(); // 도형 key → kakao Polygon 배열
     let shown = new Set(), basisKey = '';
-    const PALETTE = ['#1e40af', '#2563eb', '#60a5fa', '#a5c8fa', '#dbeafe', '#eef4ff'];
+    // 주택은 파랑, 상가는 주황. 옅게 칠해서 지도가 잘 보이게
+    const PALETTES = {
+        '주택': ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'],
+        '상가': ['#c2410c', '#ea580c', '#f97316', '#fb923c', '#fdba74', '#fed7aa']
+    };
+    const FILL_OP = 0.22, INQ_OP = 0.3;
     const INQ_COLOR = '#9ca3af';
+    const colorOf = (law, i) => { const pl = PALETTES[law] || PALETTES['주택']; return pl[Math.min(Math.max(i, 0), pl.length - 1)]; };
 
     const loadJson = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error(url + ' ' + r.status)));
     function isActive() {
@@ -1871,12 +1879,9 @@ const MapView = (() => {
         if (mode === 'dong') region.dongs = dongCandidates(p.dn, region.sido, region.sgg, T);
         const res = findPriorityRow(priorityData, basis.law, basis.date, region);
         const row = res.row;
-        let fill = '#ffffff', op = 0.05, dashed = false, info = null;
-        if (row && row.inquiry) { fill = INQ_COLOR; op = 0.55; }
-        else if (row) {
-            const i = Math.min(T.amts.indexOf(row.priority_amt), PALETTE.length - 1);
-            fill = PALETTE[Math.max(i, 0)]; op = 0.5;
-        }
+        let fill = '#ffffff', op = 0.01, dashed = false, info = null;
+        if (row && row.inquiry) { fill = INQ_COLOR; op = INQ_OP; }
+        else if (row) { fill = colorOf(basis.law, T.amts.indexOf(row.priority_amt)); op = FILL_OP; }
         if (mode !== 'dong' && sggCandidates(region.sido, region.sgg).some(s => T.dongSggs.has(region.sido + ' ' + s))) dashed = true;
         if (row) info = row;
         return { fill, op, dashed, info };
@@ -1908,23 +1913,35 @@ const MapView = (() => {
                 ? [].concat(...toPaths(f).map(rings => rings.map(ring => new kakao.maps.Polyline({ path: ring.concat([ring[0]]), zIndex: opts.z || 1 }))))
                 : toPaths(f).map(path => new kakao.maps.Polygon({ path, zIndex: opts.z || 1 }));
             polyCache.set(key, polys);
-            if (opts.info !== undefined) polys.forEach(pg => kakao.maps.event.addListener(pg, 'click', () => showInfo(pg._info, pg._name)));
+            if (opts.info !== undefined) polys.forEach(pg => kakao.maps.event.addListener(pg, 'click', () => showInfo(pg._info, pg._name, pg._law)));
         }
         polys.forEach(pg => {
             const o = { strokeColor: opts.stroke, strokeWeight: opts.weight, strokeOpacity: opts.sop == null ? 0.9 : opts.sop, strokeStyle: opts.dashed ? 'shortdash' : 'solid' };
             if (!opts.line) { o.fillColor = opts.fill; o.fillOpacity = opts.op; }
             pg.setOptions(o);
-            pg._info = opts.info; pg._name = opts.name;
+            pg._info = opts.info; pg._name = opts.name; pg._law = opts.law;
             if (!shown.has(key)) pg.setMap(map);
         });
         return key;
     }
 
-    function showInfo(row, name) {
+    function showInfo(row, name, law) {
         const el = document.getElementById('map-info');
         if (!row) { el.innerText = name || ''; return; }
-        el.innerText = row.inquiry ? `${name}: 해당 지자체 문의 (개발지역이라 동 일부만 해당될 수 있어요)`
-            : `${name}: ${row.class} · 보증금 ${row.max_deposit.toLocaleString()}만 원 이하 · 최우선변제 최대 ${row.priority_amt.toLocaleString()}만 원`;
+        const lw = law || row.law;
+        const dep = lw === '상가' ? '환산보증금' : '보증금';
+        el.innerText = row.inquiry ? `${name} (${lw}): 해당 지자체 문의 (개발지역이라 동 일부만 해당될 수 있어요)`
+            : `${name} (${lw}): ${row.class} · ${dep} ${row.max_deposit.toLocaleString()}만 원 이하 · 최우선변제 최대 ${row.priority_amt.toLocaleString()}만 원`;
+    }
+
+    // 설정일이 없으면 색칠을 모두 내림 (주소·기관·직선만 남김)
+    function clearFills(msg) {
+        shown.forEach(k => (polyCache.get(k) || []).forEach(pg => pg.setMap(null)));
+        shown = new Set();
+        basisKey = '';
+        document.getElementById('map-head').innerText = '최우선변제 지도 · 색칠 꺼짐';
+        document.getElementById('map-info').innerText = '주소를 검색하면 기관까지 직선과 거리가 나와요.';
+        document.getElementById('map-legend').innerHTML = `<span class="lg-wait">${escapeHtml(msg)}</span>`;
     }
 
     function modeFor(level) { return level >= 11 ? 'sido' : (level >= 8 ? 'sgg' : 'dong'); }
@@ -1934,9 +1951,10 @@ const MapView = (() => {
     async function redraw() {
         if (!map || !isActive()) return;
         const basis = currentBasis();
+        if (basis.from !== '설정일') { clearFills('최우선변제 박스에 담보물권 설정일을 넣으면 지역별 금액이 색으로 나와요. 주택은 파랑, 상가는 주황이에요.'); return; }
         const level = map.getLevel(), mode = modeFor(level);
-        document.getElementById('map-basis').innerText = `${basis.law} · ${basis.date} 기준(${basis.from})`;
-        document.getElementById('map-mode').innerText = mode === 'sido' ? '시도' : (mode === 'sgg' ? '시군구' : '동');
+        const modeName = mode === 'sido' ? '시도' : (mode === 'sgg' ? '시군구' : '동');
+        document.getElementById('map-head').innerText = `최우선변제 지도 · ${basis.law} · 설정일 ${basis.date} 기준 · ${modeName} 단위로 색칠`;
         if (!priorityData) { document.getElementById('map-legend').innerText = '최우선변제 표를 불러오는 중이에요.'; return; }
         try {
             if (!geo.sgg) geo.sgg = await loadJson('data/geo/sgg.json');
@@ -1948,6 +1966,7 @@ const MapView = (() => {
             const need = geo.dongIndex.filter(d => hits(d.bbox, vb) && !geo.dong[d.code]);
             await Promise.all(need.map(d => geo.loading[d.code] || (geo.loading[d.code] = loadJson(`data/geo/dong/${d.code}.json`).then(j => { geo.dong[d.code] = j; }).catch(console.error))));
             if (modeFor(map.getLevel()) !== 'dong') return; // 기다리는 사이 확대 정도가 바뀜
+            if (currentBasis().from !== '설정일') return; // 기다리는 사이 설정일을 지움
         }
         const T = tiers(basis);
         const bk = basis.law + basis.date;
@@ -1960,32 +1979,33 @@ const MapView = (() => {
             Object.entries(geo.dong).forEach(([code, fc]) => fc.features.forEach(f => {
                 if (!hits(bboxOf(f), vb)) return;
                 const st = styleFor(f, 'dong', basis, T);
-                put('d' + f.properties.id, f, { fill: st.fill, op: st.op, stroke: '#ffffff', weight: 1, info: st.info, name: `${f.properties.sg} ${f.properties.dn}` });
+                put('d' + f.properties.id, f, { fill: st.fill, op: st.op, stroke: st.op > 0.05 ? st.fill : '#94a3b8', weight: 1, sop: 0.45, info: st.info, law: basis.law, name: `${f.properties.sg} ${f.properties.dn}` });
             }));
         } else {
             geo.sgg.features.forEach(f => {
                 if (!hits(bboxOf(f), vb)) return;
                 const st = styleFor(f, 'sgg', basis, T);
-                const sw = mode === 'sgg' ? (st.dashed ? 2 : 1) : 0;
-                put('g' + f.properties.sgg + mode, f, { fill: st.fill, op: st.op, stroke: st.dashed ? '#b45309' : '#ffffff', weight: sw, dashed: st.dashed, info: st.info, name: `${f.properties.sd} ${f.properties.sg}` });
+                const sw = mode === 'sgg' ? (st.dashed ? 1.5 : 1) : 0;
+                put('g' + f.properties.sgg + mode, f, { fill: st.fill, op: st.op, stroke: st.dashed ? '#6b7280' : st.fill, weight: sw, sop: st.dashed ? 0.7 : 0.5, dashed: st.dashed, info: st.info, law: basis.law, name: `${f.properties.sd} ${f.properties.sg}` });
             });
         }
         geo.sido.features.forEach(f => {
             if (!hits(bboxOf(f), vb)) return;
-            put('s' + f.properties.sd + (mode === 'dong' ? 'd' : ''), f, { line: true, stroke: '#334155', weight: mode === 'dong' ? 1 : 2, sop: 0.8, z: 2 });
+            put('s' + f.properties.sd + (mode === 'dong' ? 'd' : ''), f, { line: true, stroke: '#475569', weight: 1, sop: 0.5, z: 2 });
         });
         // 안 보이는 도형은 지도에서 내림
         shown.forEach(k => { if (!want.has(k)) (polyCache.get(k) || []).forEach(pg => pg.setMap(null)); });
         shown = want;
-        renderLegend(T, mode);
+        renderLegend(T, mode, basis.law);
     }
 
-    function renderLegend(T, mode) {
+    function renderLegend(T, mode, law) {
         const el = document.getElementById('map-legend');
-        const items = T.amts.map((a, i) => {
+        const dep = law === '상가' ? '환산보증금' : '보증금';
+        const items = [`<span class="lg-law">${law === '상가' ? '상가 (주황)' : '주택 (파랑)'} · ${dep} 기준</span>`].concat(T.amts.map((a, i) => {
             const r = T.label[a];
-            return `<span class="lg-item"><i style="background:${PALETTE[Math.min(i, PALETTE.length - 1)]}"></i>${escapeHtml(r.class)} · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
-        });
+            return `<span class="lg-item"><i style="background:${colorOf(law, i)}"></i>${escapeHtml(r.class)} · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
+        }));
         if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
         if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 달라요 (확대하면 동별로 보여요)</span>`);
         el.innerHTML = items.join('');

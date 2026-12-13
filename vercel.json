@@ -2,11 +2,14 @@
   "functions": {
     "api/ask.js": {
       "includeFiles": "data/law/**",
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/base-rate.js": {
       "includeFiles": "data/base_rate.json",
       "maxDuration": 10
+    },
+    "api/law-check.js": {
+      "maxDuration": 30
     }
   }
 }

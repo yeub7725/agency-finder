@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, newestFirst, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
+const lawMcp = require('../lib/lawMcp');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
@@ -73,6 +74,25 @@ function retrieve(question) {
     const grounds = groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc);
     const precedents = precIdx.search(question, { limit: 3, min: 0.15 }).map(r => r.doc).sort(newestFirst);
     return { grounds, precedents };
+}
+
+// 법제처 MCP(로그인·키 없는 공개 서버)에서 질문에 맞는 조문·판례를 바로 받아 사이트 자료와 합쳐요.
+// 법제처가 늦거나 안 되면 사이트 자료만 써요. 환경변수 LAW_MCP=off 로 끌 수 있어요.
+async function withLive(question, local, env = process.env, opts = {}) {
+    if (String(env.LAW_MCP || '').toLowerCase() === 'off') return Object.assign({ live: false }, local);
+    let live = { grounds: [], precedents: [] };
+    try {
+        live = await lawMcp.liveSources(question, Object.assign({ url: env.LAW_MCP_URL || undefined, budgetMs: 12000, log: m => console.error(m) }, opts));
+    } catch (e) {
+        console.error('law mcp', e.message);
+        return Object.assign({ live: false }, local);
+    }
+    const grounds = live.grounds.concat(local.grounds).slice(0, 5);
+    const seen = new Set();
+    const precedents = live.precedents.concat(local.precedents)
+        .filter(p => CASE_DA.test(p.case_no || '') && !seen.has(p.case_no) && seen.add(p.case_no))
+        .sort(newestFirst).slice(0, 3);
+    return { grounds, precedents, live: live.grounds.length + live.precedents.length > 0 };
 }
 
 function buildMessages(question, grounds, precedents) {
@@ -154,6 +174,7 @@ async function handler(req, res) {
 
     let found;
     try { found = retrieve(question); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
+    found = await withLive(question, found);
     const { grounds, precedents } = found;
     if (!grounds.length && !precedents.length) {
         return send(200, { status: 'no_ground', grounds: [], precedents: [], answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' });
@@ -181,4 +202,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };
+module.exports._test = { withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };

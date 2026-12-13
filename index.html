@@ -4,18 +4,29 @@
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <meta charset="utf-8">
     <title>사업운영2부 분쟁조정지원팀</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --gov-blue: rgb(0, 55, 100);
+            /* 회사 CI 전용색 (C75 M0 Y25 K0 / C80 M15 Y0 K15 / C100 M80 Y0 K35 / C40 M20 Y0 K80) */
+            --ci-teal: #00b3c4;
+            --ci-blue: #0090c9;
+            --ci-navy: #002c76;
+            --ci-gray: #353e4f;
+            --gov-blue: var(--ci-navy);
             --gov-red: rgb(228, 3, 45);
-            --gov-gray: rgb(30, 41, 59);
+            --gov-gray: var(--ci-gray);
             --gov-light-gray: rgb(100, 116, 139);
+            --line: #dfe5ee;
+            --panel: #f5f8fb;
+            --font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif;
         }
 
-        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Noto Sans KR', sans-serif; overflow: hidden; background: #fff; }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: var(--font); overflow: hidden; background: #fff; color: #1f2937; -webkit-font-smoothing: antialiased; }
+        button, input, textarea, select { font-family: inherit; }
         
-        .main-wrapper { display: flex; height: calc(100vh - 30px); width: 100vw; background: #f8fafc; }
+        .main-wrapper { display: flex; height: calc(100vh - 30px); width: 100vw; background: #f7f9fc; box-sizing: border-box;
+            border-top: 4px solid transparent; border-image: linear-gradient(to right, var(--ci-navy) 0 55%, var(--ci-blue) 55% 80%, var(--ci-teal) 80% 100%) 1; }
         
         #sidebar-search { 
             width: 35vw; min-width: 400px; max-width: 550px; 
@@ -25,11 +36,12 @@
         }
         
         .search-header { padding: 15px 20px 20px 20px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0; position: relative; z-index: 1000; }
-        h1 { font-size: 1.1rem; margin: 0; color: var(--gov-blue); font-weight: 900; }
-        .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -6px 0 9px 0; }
-        .home-logo { display: inline-flex; flex-shrink: 0; border-radius: 50%; line-height: 0; }
-        .home-logo img { width: 38px; height: 38px; display: block; }
-        .home-logo:hover { box-shadow: 0 0 0 3px rgba(0,144,201,0.18); }
+        h1 { font-size: 1.15rem; margin: 0; color: var(--ci-navy); font-weight: 800; letter-spacing: -0.4px; }
+        .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -8px 0 8px 0; }
+        .home-logo { display: inline-flex; flex-shrink: 0; border-radius: 50%; line-height: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        .home-logo img { width: 46px; height: 46px; display: block; }
+        /* 마우스로는 테두리 없음. 키보드(Tab)로 왔을 때만 위치 표시 */
+        .home-logo:focus-visible { outline: 2px solid var(--ci-blue); outline-offset: 2px; }
         /* 맨 아래 띠: 회사 전용색 4가지 + 문구 */
         .site-footer { height: 30px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 24px; background: #fff; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden;
             border-top: 3px solid transparent; border-image: linear-gradient(to right, #00b3c4 0 25%, #0090c9 25% 50%, #002c76 50% 75%, #353e4f 75% 100%) 1; }
@@ -39,7 +51,7 @@
         .search-row { 
             display: flex; align-items: center; width: 100%; 
             border: 2px solid var(--gov-blue); border-radius: 4px; 
-            background: #fff; box-sizing: border-box; height: 40px;
+            background: #fff; box-sizing: border-box; height: 40px; transition: border-color 0.15s;
             position: relative; 
         }
         
@@ -85,20 +97,34 @@
     overflow-y: auto;
     box-sizing: border-box;
     padding: 28px 24px 30px 40px;
+    container-type: inline-size;
 }
 /* 윗줄: 타임라인(+최우선변제 박스)과 계산기. 화면이 좁으면 계산기가 아래 줄로 내려감 */
+/* 왼쪽 칸: 타임라인(+7 박스) 바로 아래에 탭. 오른쪽 칸: 계산기와 지도 안내.
+   내용 길이가 바뀌어도 탭은 항상 타임라인 바로 밑에 붙고, 오른쪽 칸 높이가 탭 위치를 밀지 않음 */
 #top-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 16px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+    row-gap: 18px;
+    align-items: start;
 }
 #timeline-container {
     visibility: hidden;
-    flex: 1 1 720px;
+    grid-column: 1; grid-row: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+}
+#calc-col { grid-column: 2; grid-row: 1 / span 2; }
+#category-container { grid-column: 1; grid-row: 2; min-width: 0; }
+/* 오른쪽 화면이 좁으면: 타임라인 → 계산기·지도 안내 → 탭 순서로 한 줄씩 */
+@container (max-width: 1060px) {
+    #top-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    #calc-col { grid-column: 1; grid-row: 2; width: auto !important; flex-direction: row !important; flex-wrap: wrap; align-items: flex-start; }
+    #calc-col .map-side { flex: 1 1 260px; }
+    #category-container { grid-row: 3; }
 }
 
         .contract-settings {
@@ -172,7 +198,7 @@
             display: none;
             width: 100%;
             background: #fff;
-            border: 2px solid #eef2f6;
+            border: 1px solid var(--line);
             border-radius: 6px;
             padding: 10px 15px;
             box-sizing: border-box;
@@ -212,9 +238,9 @@
     letter-spacing: -1px;
 }
         .section-title { font-size: 14px; font-weight: 800; color: var(--gov-gray); margin: 5px 0 2px 0; display: flex; align-items: center; gap: 5px; }
-        .section-title::before { content: ''; width: 3px; height: 12px; background: var(--gov-blue); }
+        .section-title::before { content: ''; width: 3px; height: 12px; background: var(--ci-teal); }
 
-        .office-card.recommend { border: 2px solid var(--gov-blue); background: #f8fbff; padding: 10px 12px; border-radius: 6px; margin-bottom: 5px; display: flex; flex-direction: column; }
+        .office-card.recommend { border: 2px solid var(--ci-navy); background: #f4f8fd; padding: 10px 12px; border-radius: 6px; margin-bottom: 5px; display: flex; flex-direction: column; }
         .card-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
         .office-name { font-size: 16.5px; font-weight: 900; color: var(--gov-blue); letter-spacing: -0.5px; }
         .office-name-sub { font-size: 12.5px; font-weight: 700; color: var(--gov-blue); opacity: 0.8; }
@@ -247,11 +273,11 @@
     width: 340px;
     box-sizing: border-box;
     background: #fff;
-    border: 2px solid var(--gov-blue);
-    border-radius: 6px;
-    padding: 10px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    z-index: 9999;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--ci-navy);
+    border-radius: 0 0 6px 6px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0,44,118,0.08);
 }
         .calc-title { font-size: 14.5px; font-weight: 900; color: var(--gov-blue); margin-bottom: 12px; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px;}
         .calc-setting { font-size: 13px; color: var(--gov-gray); font-weight: 800; margin-bottom: 15px; display: flex; align-items: center; gap: 5px;}
@@ -296,21 +322,23 @@
     text-align: center; 
     
     padding: 8px 10px; 
-    border: 1px solid #cbd5e1;
+    border: 1px solid #cdd6e3;
     background-color: #ffffff;
-    border-radius: 5px;
+    border-radius: 4px;
     cursor: pointer;
-    font-weight: bold;
-    color: #333;
-    transition: all 0.2s;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ci-gray);
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
     white-space: nowrap; 
 }
 
 
+.category-btn:hover { border-color: var(--ci-blue); color: var(--ci-navy); }
 .category-btn.active {
-    background-color: var(--gov-blue);
+    background-color: var(--ci-navy);
     color: #ffffff;
-    border-color: var(--gov-blue);
+    border-color: var(--ci-navy);
 }
 
 
@@ -327,7 +355,7 @@
 .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 8px; }
 .map-info { font-size: 13px; color: #334155; line-height: 1.5; word-break: keep-all; }
 #calc-col { flex: 0 0 340px; width: 340px; display: flex; flex-direction: column; gap: 12px; }
-.map-side { display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; box-sizing: border-box; }
+.map-side { display: none; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--ci-teal); border-radius: 0 6px 6px 0; padding: 10px 12px; box-sizing: border-box; }
 .map-side-title { font-size: 13px; font-weight: 900; color: var(--gov-blue); margin-bottom: 4px; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 8px 0 4px; }
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
@@ -364,42 +392,38 @@
 .law-chip:hover { border-color: var(--gov-blue); color: var(--gov-blue); }
 .law-back { border: none; background: none; color: var(--gov-blue); font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 0 8px; }
 .map-credit { font-size: 11px; color: #94a3b8; line-height: 1.4; padding-top: 2px; }
-.map-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #1e40af; color: #fff; font-size: 12px; font-weight: 900; margin-right: 6px; flex-shrink: 0; }
-.map-office { display: inline-flex; align-items: center; background: #fff; border: 2px solid #1e40af; border-radius: 14px; padding: 2px 10px 2px 3px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
-.map-dist { background: #1e40af; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.map-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ci-navy); color: #fff; font-size: 12px; font-weight: 900; margin-right: 6px; flex-shrink: 0; }
+.map-office { display: inline-flex; align-items: center; background: #fff; border: 2px solid var(--ci-navy); border-radius: 14px; padding: 2px 10px 2px 3px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+.map-dist { background: var(--ci-navy); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .info-panel.active { display: block; }
     /* 1. 오른쪽 창 전체 틀 (화면 끝까지 쓰되 탭이 늘어나는 건 방지) */
 #category-container {
     display: none; 
-    margin-top: 20px;
-    background: #fff;
+    background: transparent;
 }
 
 /* ★ 카테고리 버튼(탭) 영역은 기존 너비까지만 커지도록 제한! ★ */
-.category-box {
-    max-width: 955px; /* 버튼들이 화면 끝까지 늘어나지 않게 고정 */
-    /* 필요 시 padding 추가 */
-}
 
 /* 출력되는 내용 영역은 오른쪽 끝까지 꽉 차게! */
 /* 1. 카테고리 탭(버튼들) 영역: 화면 끝까지 늘어나지 못하게 꽉 잡아줌! */
 .category-box {
-    max-width: 955px; /* 기존 버튼들이 차지하던 폭까지만 허용 */
+    width: 100%;
     display: flex;
     flex-wrap: wrap; 
-    gap: 10px;
-    padding: 12px 15px;
-    margin: 15px 20px 0 5px; 
-    border: 1px solid #e2e8f0; 
-    background-color: #f8fafc; 
-    border-radius: 8px;
+    gap: 8px;
+    padding: 10px 12px;
+    margin: 0; 
+    border: 1px solid var(--line); 
+    border-top: 3px solid var(--ci-navy);
+    background-color: var(--panel); 
+    border-radius: 0 0 6px 6px;
 }
 
 /* 2. 내용 출력 틀: 공간을 100% 쓸 수 있게 허락 */
 .category-content-box {
     width: 100%; 
     box-sizing: border-box; 
-    padding: 10px 5px;
+    padding: 12px 0 0 0;
 }
 
 /* 3. ★핵심★ 법조항 박스 (테두리): 오른쪽 끝까지 시원하게 100% 꽉 채움 */
@@ -453,7 +477,7 @@
         <div class="search-header">
             <div class="title-row">
                 <h1>사업운영2부 분쟁조정지원팀</h1>
-                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="logo-emblem.png" alt="알이비파트너스(주)" width="38" height="38"></a>
+                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="logo-emblem.png" alt="알이비파트너스(주)" width="46" height="46"></a>
             </div>
 
             <div class="search-row">
@@ -665,7 +689,6 @@
         <div class="map-side-title">지도 안내</div>
         <div id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</div>
     </div>
-</div>
 </div>
 <div id="category-container"> 
 <div class="category-box">
@@ -956,7 +979,8 @@
                     </div>
                 </div>
             </div>
-        </div>
+</div>
+</div>
 </div>
 </div>
 <footer class="site-footer">
@@ -2160,7 +2184,7 @@ const MapView = (() => {
         pick.offices.forEach((o, i) => {
             const pos = new kakao.maps.LatLng(o.lat, o.lng);
             bounds.extend(pos);
-            pickLayers.push(new kakao.maps.Polyline({ map, path: [home, pos], strokeWeight: 3, strokeColor: '#1e40af', strokeOpacity: 0.9, strokeStyle: 'solid', zIndex: 4 }));
+            pickLayers.push(new kakao.maps.Polyline({ map, path: [home, pos], strokeWeight: 3, strokeColor: '#002c76', strokeOpacity: 0.9, strokeStyle: 'solid', zIndex: 4 }));
             pickLayers.push(new kakao.maps.CustomOverlay({ map, position: pos, yAnchor: 0.5, zIndex: 6,
                 content: `<div class="map-office"><span class="map-num">${i + 1}</span>${escapeHtml(o.name)}</div>` }));
             const mid = new kakao.maps.LatLng((pick.lat + o.lat) / 2, (pick.lng + o.lng) / 2);

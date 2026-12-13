@@ -235,7 +235,6 @@
 
      #calculator-container {
     visibility: hidden;
-    flex: 0 0 340px;
     width: 340px;
     box-sizing: border-box;
     background: #fff;
@@ -317,7 +316,10 @@
 .info-panel { display: none; }
 #kmap { width: 100%; height: clamp(380px, 62vh, 600px); border: 1px solid #e2e8f0; border-radius: 4px; }
 .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; padding: 4px 0 8px; }
-.map-info { font-size: 12px; color: #64748b; text-align: right; }
+.map-info { font-size: 13px; color: #334155; line-height: 1.5; word-break: keep-all; }
+#calc-col { flex: 0 0 340px; width: 340px; display: flex; flex-direction: column; gap: 12px; }
+.map-side { display: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; box-sizing: border-box; }
+.map-side-title { font-size: 13px; font-weight: 900; color: var(--gov-blue); margin-bottom: 4px; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #334155; padding: 8px 0 4px; }
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
 .lg-item i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; opacity: 0.45; border: 1px solid #cbd5e1; }
@@ -593,6 +595,7 @@
 </div>        
     </div>
     </div>
+<div id="calc-col">
     <div id="calculator-container">
        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 2px solid var(--gov-blue); padding-bottom: 10px;">
             
@@ -646,6 +649,11 @@
             </div>
         </div>
     </div>
+    <div id="map-side" class="map-side">
+        <div class="map-side-title">지도 안내</div>
+        <div id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</div>
+    </div>
+</div>
 </div>
 <div id="category-container"> 
 <div class="category-box">
@@ -660,7 +668,6 @@
             <div id="map-panel" class="info-panel active">
                 <div class="map-toolbar">
                     <span id="map-head">최우선변제 지도</span>
-                    <span id="map-info" class="map-info">색칠된 곳을 누르면 금액이 나와요.</span>
                 </div>
                 <div id="kmap"></div>
                 <div id="map-legend" class="map-legend"></div>
@@ -1463,6 +1470,25 @@ document.addEventListener("click", (e) => {
     if (!e.target.closest('.search-row')) addressList.style.display = "none";
 });
    
+// 지도 안내 칸(계산기 아래)은 지도 탭이 보일 때만 보여요
+function syncMapSide() {
+    const side = document.getElementById('map-side');
+    const cat = document.getElementById('category-container');
+    const panel = document.getElementById('map-panel');
+    if (!side || !cat || !panel) return;
+    side.style.display = (cat.style.display !== 'none' && cat.style.display !== '' && panel.classList.contains('active')) ? 'block' : 'none';
+}
+document.addEventListener('DOMContentLoaded', function() {
+    const cat = document.getElementById('category-container');
+    const panel = document.getElementById('map-panel');
+    if (window.MutationObserver && cat && panel) {
+        const mo = new MutationObserver(syncMapSide);
+        mo.observe(cat, { attributes: true, attributeFilter: ['style'] });
+        mo.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncMapSide();
+});
+
 function showCategoryContent(contentId, clickedButton) {
     
     document.querySelectorAll('.info-panel').forEach(function(panel) {

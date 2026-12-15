@@ -3,8 +3,9 @@
 <head>
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>사업운영2부 분쟁조정지원팀</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-gov-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -19,7 +20,7 @@
             --gov-light-gray: rgb(100, 116, 139);
             --line: #dfe5ee;
             --panel: #f5f8fb;
-            --font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif;
+            --font: 'Pretendard GOV Variable', 'Pretendard GOV', 'Pretendard Variable', 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif;
         }
 
         body, html { margin: 0; padding: 0; height: 100%; font-family: var(--font); overflow: hidden; background: #fff; color: #1f2937; -webkit-font-smoothing: antialiased; }
@@ -536,46 +537,202 @@
 #priority-repayment-container {
     gap: 6px !important; /* 만약 flex 레이아웃으로 작성하셨을 경우를 대비한 설정 */
 }
+
+/* =====================================================================
+   KRDS(디지털 정부서비스 UI/UX 가이드라인) 확장형 개편
+   rebp-pjtc(사업운영2부 시장관리팀)와 같은 회사 CI 규칙: 남색 #002c76 = 주요 색,
+   회색 #353e4f = 글자, 청록·파랑은 장식·큰 글자만. 입력 테두리 #667899(4.5:1).
+   ===================================================================== */
+:root {
+    --gov-light-gray: #52607a;      /* 보조 글자 6.3:1 */
+    --line: #e0e4eb;
+    --panel: #f0f1f5;
+    --border: #c2c9d6;
+    --border-strong: #667899;       /* 입력칸 테두리 4.5:1 */
+    --text: #1d222b;
+    --text-sub: #52607a;
+    --focus: #002c76;
+    --radius-m: 6px;
+    --radius-l: 10px;
+    --shadow-1: 0 1px 2px rgba(29,34,43,.08), 0 1px 4px rgba(29,34,43,.06);
+}
+html, body { color: var(--text); }
+body { display: flex; flex-direction: column; height: 100vh; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 건너뛰기 링크: Tab 첫 번째 */
+.skip-link { position: absolute; left: 0; top: -100px; z-index: 20000; background: var(--ci-navy); color: #fff; padding: 10px 16px; font-size: 15px; font-weight: 700; text-decoration: none; }
+.skip-link:focus { top: 0; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* 머리줄: CI 띠 → 회사 엠블럼·이름 → 입력줄 */
+.site-header { flex: none; position: relative; z-index: 1000; background: #fff; border-bottom: 1px solid var(--border); }
+.ci-bar { display: flex; height: 4px; }
+.ci-bar span { flex: 1; }
+.ci-bar span:nth-child(1) { background: var(--ci-teal); }
+.ci-bar span:nth-child(2) { background: var(--ci-blue); }
+.ci-bar span:nth-child(3) { background: var(--ci-navy); }
+.ci-bar span:nth-child(4) { background: var(--ci-gray); }
+.header-inner { display: flex; align-items: flex-end; gap: 32px; padding: 12px 24px 14px; }
+.identity { display: flex; align-items: center; gap: 12px; flex: none; padding-bottom: 2px; }
+.home-logo { border-radius: 50%; }
+.home-logo img { width: 44px; height: 44px; }
+.identity-text { display: flex; flex-direction: column; line-height: 1.3; }
+.identity-company { font-size: 13px; color: var(--text-sub); }
+h1#site-title.identity-service { flex: none; margin: 0; font-size: 21px; font-weight: 700; line-height: 1.3; color: var(--ci-navy); letter-spacing: -0.3px; white-space: nowrap; overflow: visible; }
+#site-title .t-brand { color: var(--ci-blue); font-weight: 800; }
+
+/* 1 입력줄: 칸마다 이름표(번호 + 이름)를 위에, 입력칸 높이 44px */
+.search-row {
+    flex: 1 1 auto; min-width: 0; max-width: 1200px; height: auto;
+    display: grid; grid-template-columns: minmax(240px, 2.4fr) auto minmax(120px, 1fr) minmax(110px, 1fr) auto;
+    gap: 12px; align-items: end;
+    border: none; border-radius: 0; box-shadow: none; background: transparent; transition: none;
+}
+.search-row:focus-within { border-color: transparent; box-shadow: none; }
+.fld { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fld-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ci-gray); white-space: nowrap; line-height: 1.4; }
+.fld-no { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--ci-navy); color: #fff; font-size: 11px; font-weight: 700; }
+.fld .search-container, .fld .date-group, .fld .price-input-wrap {
+    height: 44px; box-sizing: border-box; background: #fff;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-m);
+    transition: border-color .15s, box-shadow .15s;
+}
+.fld .search-container:focus-within, .fld .date-group:focus-within, .fld .price-input-wrap:focus-within { border-color: var(--ci-navy); box-shadow: 0 0 0 1px var(--ci-navy); }
+.fld .search-container { flex: none; padding: 0 12px; gap: 8px; }
+.search-ico { width: 18px; height: 18px; color: var(--ci-navy); }
+input#keyword { font-size: 16px; font-weight: 500; color: var(--text); padding: 0; }
+input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weight: 400; }
+.fld .date-group { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 12px; }
+.fld .date-group input { width: 28px; font-size: 16px; font-weight: 600; color: var(--ci-navy); }
+.fld .date-group span { margin: 0 2px !important; font-weight: 500 !important; color: #8a96ab !important; font-size: 15px; }
+.fld .price-input-wrap { display: flex; align-items: center; gap: 4px; padding: 0 12px; }
+.fld .price-input-wrap input { flex: 1 1 auto; width: 100% !important; min-width: 0; font-size: 16px; font-weight: 600; color: var(--ci-navy); }
+.fld .price-unit { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+/* 주소 목록: 주소칸 바로 아래, 주소칸보다 넓게 */
+#addressList { top: calc(100% + 4px); left: 0; width: max(100%, 560px); border: 1px solid var(--border-strong); border-radius: var(--radius-m); box-shadow: 0 4px 12px rgba(29,34,43,.14); }
+.search-item:hover, .search-item.active { background-color: #e5efff !important; }
+
+/* 본문 틀: 머리줄과 바닥글 사이를 꽉 채움 */
+.main-wrapper { flex: 1 1 auto; min-height: 0; height: auto; width: 100%; border-top: 0; border-image: none; background: var(--panel); }
+#sidebar-search { border-right: 1px solid var(--border); }
+#result-area { padding: 8px 20px 24px; }
+#right-pane { padding: 24px; }
+
+/* 왼쪽: 2 기관 카드, 3 고정 안내, 12 첫 안내 */
+.section-title { font-size: 15px; font-weight: 700; color: var(--ci-navy); margin: 16px 0 8px; gap: 8px; }
+.section-title::before { width: 4px; height: 15px; border-radius: 2px; }
+.howto-step { border-radius: var(--radius-l); padding: 12px 16px; }
+.howto-head { font-weight: 700; }
+.howto-desc { color: var(--text-sub); font-size: 13px; }
+.office-card.recommend { border-radius: var(--radius-l); padding: 12px 14px; margin-bottom: 8px; background: #f2f6fc; }
+.info-box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-l); padding: 6px 14px; }
+.contact-item { border-bottom: 1px solid #eef0f4; }
+.contact-label { color: var(--text); font-weight: 700; }
+.sub-desc { color: var(--text-sub); }
+
+/* 오른쪽 카드: 흰 바탕, 모서리 10px, 그림자 1단계 */
+#timeline-container { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-1); padding: 20px 20px 16px; box-sizing: border-box; }
+#notice-detail-info { border-radius: var(--radius-l); box-shadow: none; }
+.priority-box { background: #f7f8fb !important; border: 1px solid var(--line); border-left: 4px solid var(--ci-teal); border-radius: var(--radius-l); padding: 12px 14px !important; }
+#calculator-container { border: 1px solid var(--line); border-top: 4px solid var(--ci-navy); border-radius: var(--radius-l); box-shadow: var(--shadow-1); padding: 16px; }
+.wel-card { border-radius: var(--radius-l); box-shadow: var(--shadow-1); }
+.map-legend-card, .map-side { border-radius: var(--radius-l); }
+#kmap { border-radius: var(--radius-l); }
+.contract-settings input[type="radio"] { width: 17px; height: 17px; }
+
+/* 9 탭 버튼줄 + 10 탭 내용: 밑줄형 탭 */
+.category-box { gap: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-bottom: 1px solid var(--border); border-radius: var(--radius-l) var(--radius-l) 0 0; overflow: hidden; }
+.category-btn { flex: 1 1 0; border: none; border-bottom: 3px solid transparent; border-radius: 0; background: #fff; padding: 12px 10px 10px; font-size: 15px; font-weight: 500; color: var(--text-sub); }
+.category-btn:hover { color: var(--ci-navy); background: var(--panel); border-color: transparent; }
+.category-btn.active { background: #fff; color: var(--ci-navy); font-weight: 700; border-color: transparent; border-bottom-color: var(--ci-navy); }
+.category-content-box { background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius-l) var(--radius-l); padding: 16px; }
+.category-content-box:has(> #map-panel.active) { padding: 0; border: 0; background: transparent; }
+.ask-btn { height: 40px; padding: 0 20px; border-radius: var(--radius-m); font-size: 15px; font-weight: 700; }
+.ask-btn:hover { background: #001f55; }
+.ask-btn:disabled { opacity: 1; background: var(--border); color: var(--text-sub); }
+.ask-box { border-color: var(--border-strong); }
+.ask-box:focus-within { border-color: var(--ci-navy); box-shadow: 0 0 0 1px var(--ci-navy); }
+.ask-privacy, .ask-count { color: var(--text-sub); }
+
+/* 바닥글: 한국부동산원처럼 왼쪽 아래 */
+.site-footer { flex: none; height: 32px; justify-content: flex-start; gap: 12px; padding: 0 24px; background: var(--panel); font-size: 13px; color: var(--text-sub);
+    border-top: 1px solid var(--border); border-image: none; }
+.site-footer .ft-values { color: var(--ci-navy); letter-spacing: 0.3px; }
+.site-footer .ft-sep { color: var(--border); }
+
+/* 좁은 화면: 입력줄이 이름 아래 한 줄 전체로 */
+@media (max-width: 1279px) {
+    .header-inner { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+    .search-row { flex-basis: 100%; max-width: none; }
+}
+@media (max-width: 760px) {
+    .search-row { grid-template-columns: 1fr 1fr; }
+    .fld-addr { grid-column: 1 / -1; }
+    #addressList { width: 100%; }
+}
     </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="welcome-on">
-<div class="main-wrapper">
-    <div id="sidebar-search">
-        <div class="search-header">
-            <div class="title-row">
-                <h1 id="site-title"><span class="t-brand">REBP</span> 사업운영2부 분쟁조정지원팀</h1>
-                <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)" aria-label="처음 화면으로"><img src="assets/logo-emblem.png" alt="알이비파트너스(주)" width="46" height="46"></a>
+<a class="skip-link" href="#keyword">입력줄 바로가기</a>
+<header class="site-header">
+    <div class="ci-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="header-inner">
+        <div class="identity">
+            <a href="./" id="home-logo" class="home-logo" title="처음 화면으로 (새로고침)"><img src="assets/logo-emblem.png" alt="처음 화면으로" width="44" height="44"></a>
+            <div class="identity-text">
+                <span class="identity-company">알이비파트너스(주)</span>
+                <h1 id="site-title" class="identity-service"><span class="t-brand">REBP</span> 사업운영2부 분쟁조정지원팀</h1>
             </div>
+        </div>
 
-            <div class="search-row">
+        <!-- 1 입력줄: 대상 물건지 주소 → 계약일 → 보증금 → 월세 → 담보물권 설정일 -->
+        <div class="search-row" role="group" aria-label="임대차 정보 입력">
+            <div class="fld fld-addr">
+                <label class="fld-label" for="keyword"><span class="fld-no">1</span>대상 물건지 주소</label>
                 <div class="search-container">
                     <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
-                    <input id="keyword" placeholder="주소 입력" autocomplete="off" autofocus>
-                </div>
-                <div class="date-container">
-                    <div class="date-group">
-                        <input type="text" id="yy" maxlength="2" placeholder=""><span>-</span>
-                        <input type="text" id="mm" maxlength="2" placeholder=""><span>-</span>
-                        <input type="text" id="dd" maxlength="2" placeholder="">
-                    </div>
-                </div>
-                <div class="price-container">
-                    <div class="price-input-wrap">
-                        <input type="text" id="deposit" placeholder="보증금">
-                        <span class="price-unit">만원</span>
-                    </div>
-                    <span class="price-slash">/</span>
-                    <div class="price-input-wrap">
-                        <input type="text" id="rent" placeholder="월세">
-                        <span class="price-unit">만원</span>
-                    </div>
+                    <input id="keyword" placeholder="도로명, 지번, 건물명" autocomplete="off" autofocus>
                 </div>
                 <div id="addressList"></div>
             </div>
-            
+            <div class="fld fld-date">
+                <span class="fld-label" id="lb-contract"><span class="fld-no">2</span>계약일</span>
+                <div class="date-group" role="group" aria-labelledby="lb-contract">
+                    <input type="text" id="yy" maxlength="2" inputmode="numeric" placeholder="YY" aria-label="계약 연도 두 자리"><span aria-hidden="true">-</span>
+                    <input type="text" id="mm" maxlength="2" inputmode="numeric" placeholder="MM" aria-label="계약 월"><span aria-hidden="true">-</span>
+                    <input type="text" id="dd" maxlength="2" inputmode="numeric" placeholder="DD" aria-label="계약 일">
+                </div>
+            </div>
+            <div class="fld fld-money">
+                <label class="fld-label" for="deposit"><span class="fld-no">3</span>보증금</label>
+                <div class="price-input-wrap">
+                    <input type="text" id="deposit" inputmode="numeric" placeholder="0">
+                    <span class="price-unit">만원</span>
+                </div>
+            </div>
+            <div class="fld fld-money">
+                <label class="fld-label" for="rent"><span class="fld-no">4</span>월세</label>
+                <div class="price-input-wrap">
+                    <input type="text" id="rent" inputmode="numeric" placeholder="0">
+                    <span class="price-unit">만원</span>
+                </div>
+            </div>
+            <div class="fld fld-date">
+                <span class="fld-label" id="lb-set"><span class="fld-no">5</span>담보물권 설정일</span>
+                <div class="date-group set-date-group" role="group" aria-labelledby="lb-set">
+                    <input type="text" id="sy" maxlength="2" inputmode="numeric" placeholder="YY" aria-label="설정 연도 두 자리"><span aria-hidden="true">-</span>
+                    <input type="text" id="sm" maxlength="2" inputmode="numeric" placeholder="MM" aria-label="설정 월"><span aria-hidden="true">-</span>
+                    <input type="text" id="sd" maxlength="2" inputmode="numeric" placeholder="DD" aria-label="설정 일">
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<main class="main-wrapper" id="main">
+    <div id="sidebar-search">
 <div id="result-area">
             <div id="rec-section">
                 <div class="section-title">이용 방법</div>
@@ -639,7 +796,6 @@
                 </div> 
             </div> 
         </div>
-</div>
         </div>
 <div id="right-pane">
 <section id="welcome" aria-label="첫 화면 안내">
@@ -695,15 +851,7 @@
             <span class="highlight">0원</span>
         </div>
                 
-        <div class="calc-row" style="padding: 2px 0; align-items: center;">
-            <span>담보물권 설정일</span>
-            <span class="set-date-group">
-                <input type="text" id="sy" maxlength="2" inputmode="numeric" placeholder="YY"><span>-</span>
-                <input type="text" id="sm" maxlength="2" inputmode="numeric" placeholder="MM"><span>-</span>
-                <input type="text" id="sd" maxlength="2" inputmode="numeric" placeholder="DD">
-            </span>
-        </div>
-        <div id="priority-set-hint" style="font-size: 12px; color: var(--gov-blue); text-align: right; padding: 0 0 2px 0;">설정일을 넣으면 더 정확해요. 비워 두면 계약일로 계산해요.</div>
+        <div id="priority-set-hint" style="font-size: 12px; color: var(--gov-blue); text-align: right; padding: 0 0 2px 0;">입력줄 5번에 담보물권 설정일을 넣으면 더 정확해요. 비워 두면 계약일로 계산해요.</div>
 
         <div class="calc-row" style="padding: 2px 0;">
             <span>적용 기준일</span>
@@ -1096,7 +1244,7 @@
 </div>
 </div>
 </div>
-</div>
+</main>
 <footer class="site-footer">
     <span class="ft-values">협동 · 도약 · 행복 · 소통 · 성과 · 모범</span>
     <span class="ft-sep">|</span>
@@ -1392,6 +1540,7 @@ dateInputs.forEach((input, idx) => {
     });
     input.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && input === depositInput) rentInput.focus();
+        if (e.key === "Enter" && input === rentInput) { const sy = document.getElementById('sy'); if (sy) sy.focus(); }
     });
 });
 
@@ -1675,7 +1824,7 @@ function fitLine(el, maxPx, minPx) {
 // 제목은 거꾸로: 칸이 빌 때까지 키우되 넘치지 않게
 function fitTitle() {
     const el = document.getElementById('site-title');
-    if (!el || !el.clientWidth) return;
+    if (!el || !el.clientWidth || el.classList.contains('identity-service')) return;
     let lo = 14, hi = 40;
     while (hi - lo > 0.25) {
         const mid = (lo + hi) / 2;

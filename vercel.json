@@ -10,9 +10,6 @@
     },
     "api/reb-rate.js": {
       "maxDuration": 30
-    },
-    "api/law-article.js": {
-      "maxDuration": 30
     }
   }
 }

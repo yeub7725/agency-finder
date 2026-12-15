@@ -908,7 +908,9 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
 @container (min-width: 1180px) {
     #map-wide.on .mi-tiles { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
     #map-wide.on .mi-years { overflow-x: hidden; }
-    #map-wide.on .mi-years table { table-layout: auto; width: 100%; }
+    #map-wide.on .mi-years table { table-layout: auto; width: 100%; font-size: 11.5px; letter-spacing: -0.2px; }
+    #map-wide.on .mi-years th, #map-wide.on .mi-years td { padding: 3px 5px; }
+    #map-wide.on .mi-years td:first-child { white-space: normal; word-break: keep-all; }
 }
 /* 선명한 화면: 어두운 바탕에 밝은 글자. 지도·로고·지도 색 견본은 원래 색 그대로 */
 html[data-contrast="high"] { filter: invert(1) hue-rotate(180deg); background: #fff; }

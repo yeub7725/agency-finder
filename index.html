@@ -1891,12 +1891,14 @@ function normalizeSido(s) {
 
 // 2026년 행정구역 개편 대응: 새 이름을 표의 옛 이름으로 맞춤
 // (인천 검단구·서해구 → 서구, 영종구·제물포구 → 중구(동구), 전남광주통합특별시 → 광주 5개 구 / 전남)
+// 전남광주통합특별시: 정식 이름, 약칭 '광주특별시', '전남광주특별시' 모두 알아봄
+const TONGHAP_RE = /전남광주|^광주특별시$/;
 const GWANGJU_GU = ['동구', '서구', '남구', '북구', '광산구'];
 const SGG_ALIAS = { '인천': { '검단구': ['서구'], '서해구': ['서구'], '영종구': ['중구'], '제물포구': ['중구', '동구'] } };
 function fixRegion(sidoRaw, sggRaw, dongs) {
     const sgg = (sggRaw || '').split(' ')[0].replace(/^(.+?시)(.+구)$/, '$1'); // '용인시 수지구', '수원시장안구' → 시 이름
     let sido = normalizeSido(sidoRaw);
-    if (!sido && /전남광주/.test(sidoRaw || '')) sido = GWANGJU_GU.includes(sgg) ? '광주' : '전남';
+    if (!sido && TONGHAP_RE.test(sidoRaw || '')) sido = GWANGJU_GU.includes(sgg) ? '광주' : '전남';
     return { sido, sgg, dongs: dongs || [] };
 }
 function sggCandidates(sido, sgg) {
@@ -1951,7 +1953,7 @@ function regionFromKakao(item) {
 function regionFromText(text) {
     const t = (text || '').trim().split(/\s+/).filter(Boolean);
     let sidoRaw = '', i = 0;
-    if (t.length && (normalizeSido(t[0]) || /전남광주/.test(t[0]))) { sidoRaw = t[0]; i = 1; }
+    if (t.length && (normalizeSido(t[0]) || TONGHAP_RE.test(t[0]))) { sidoRaw = t[0]; i = 1; }
     let sgg = '';
     if (t[i] && /(시|군|구)$/.test(t[i])) { sgg = t[i]; i++; }
     if (t[i] && /구$/.test(t[i]) && /시$/.test(sgg)) i++; // '용인시 수지구'

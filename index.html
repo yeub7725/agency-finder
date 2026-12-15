@@ -670,6 +670,57 @@ input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weigh
     .fld-addr { grid-column: 1 / -1; }
     #addressList { width: 100%; }
 }
+
+/* ---- 2026-12-15 2차 (사용자 표시 그림 반영) ---- */
+/* 1 입력줄: 왼쪽 칸(엠블럼·팀 이름)은 왼쪽 목록과 같은 폭, 입력줄은 오른쪽 출력 칸과 같은 왼쪽·오른쪽 끝 */
+.header-inner { gap: 0; padding: 12px 24px 14px 0; }
+.identity { box-sizing: border-box; width: clamp(400px, 35vw, 550px); padding-left: 20px; }
+.search-row { margin-left: 24px; max-width: none; }
+@media (max-width: 1279px) {
+    .header-inner { padding-left: 0; }
+    .search-row { margin-left: 20px; }
+}
+/* 2 왼쪽 목록: 화면 높이에 맞춰 간격·글자를 단계별로 줄여 스크롤 없이 */
+#sidebar-search.fit-1 #result-area { padding-top: 2px; padding-bottom: 8px; }
+#sidebar-search.fit-1 .section-title { margin: 10px 0 5px; }
+#sidebar-search.fit-1 .office-card.recommend { padding: 8px 12px; margin-bottom: 6px; }
+#sidebar-search.fit-1 .info-box { padding: 3px 12px; margin-bottom: 4px; }
+#sidebar-search.fit-1 .contact-item { padding: 2px 0; }
+#sidebar-search.fit-2 .section-title { font-size: 14px; margin: 7px 0 4px; }
+#sidebar-search.fit-2 .contact-item, #sidebar-search.fit-2 .contact-label, #sidebar-search.fit-2 .contact-item b { font-size: 12.5px; }
+#sidebar-search.fit-2 .contact-item a { font-size: 12.5px !important; }
+#sidebar-search.fit-2 .phone-text { font-size: 23px; }
+#sidebar-search.fit-2 .office-name { font-size: 15px; }
+#sidebar-search.fit-2 .addr-text { margin-top: 3px; padding-top: 3px; }
+#sidebar-search.fit-3 .contact-item { padding: 1px 0; line-height: 1.25; }
+#sidebar-search.fit-3 .contact-item, #sidebar-search.fit-3 .contact-label, #sidebar-search.fit-3 .contact-item b, #sidebar-search.fit-3 .contact-item a { font-size: 12px !important; }
+#sidebar-search.fit-3 .sub-desc { font-size: 10.5px; }
+#sidebar-search.fit-3 .phone-text { font-size: 21px; }
+#sidebar-search.fit-3 .office-card.recommend { padding: 6px 10px; margin-bottom: 4px; }
+/* 3 계산기 참고 줄: 한 줄 */
+#rebConvNote { white-space: nowrap; overflow: hidden; }
+/* 4 지도 범례 한 줄 (금액 없이 지역 이름만) */
+.map-legend { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+/* 4 지도 안내: 위 입력줄 보증금이 범위 안이면 연두, 밖이면 빨강 (글로도 표시) */
+.mi-row b.mi-dep-val { display: inline-flex; align-items: center; gap: 6px; }
+.mi-judge { display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 4px; border: 1px solid transparent; white-space: nowrap; }
+.mi-judge:empty { display: none; }
+.mi-judge.in { background: #e8f5d8; border-color: #9cc46a; color: #2f5d12; }
+.mi-judge.out { background: #fdeceb; border-color: #e9a29d; color: #b3261e; }
+#map-info.is-in .mi-row.dep-row { background: #f1f9e8; box-shadow: inset 3px 0 0 #7fb04a; }
+#map-info.is-out .mi-row.dep-row { background: #fdf1f0; box-shadow: inset 3px 0 0 #d93a2f; }
+.mi-row.dep-row { margin: 0 -6px; padding: 0 6px; border-radius: 4px; }
+/* 5 지도에서 누른 곳: 연도별 더보기 */
+.mi-more { display: none; margin-top: 6px; border: 1px solid var(--border); background: #fff; color: var(--ci-navy); font-size: 12.5px; font-weight: 700; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.mi-more:hover { background: var(--panel); }
+.mi-more.on { display: inline-block; }
+.mi-years { display: none; margin-top: 6px; max-height: 260px; overflow-y: auto; border-top: 1px solid var(--line); }
+.mi-years.open { display: block; }
+.mi-years table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mi-years th { position: sticky; top: 0; background: var(--panel); color: var(--text-sub); font-weight: 700; text-align: left; padding: 4px 6px; }
+.mi-years td { padding: 3px 6px; border-bottom: 1px solid #eef0f4; color: var(--ci-gray); white-space: nowrap; }
+.mi-years td.num { text-align: right; }
+.mi-years tr.cur td { background: #e5efff; color: var(--ci-navy); font-weight: 700; }
     </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -950,9 +1001,11 @@ input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weigh
             <div class="map-side-head"><span class="map-side-title">지도 안내</span><span id="mi-place" class="mi-place"></span></div>
             <div id="map-info" class="map-info">
                 <div class="mi-row"><span>지역 분류</span><b id="mi-class">-</b></div>
-                <div class="mi-row"><span id="mi-dep-label">보증금 범위</span><b id="mi-dep">-</b></div>
+                <div class="mi-row dep-row"><span id="mi-dep-label">보증금 범위</span><b class="mi-dep-val"><span id="mi-judge" class="mi-judge"></span><span id="mi-dep">-</span></b></div>
                 <div class="mi-row"><span>최우선변제</span><b id="mi-amt">-</b></div>
                 <div id="mi-note" class="mi-note"></div>
+                <button type="button" id="mi-more" class="mi-more" aria-expanded="false" aria-controls="mi-years">연도별 금액 더보기</button>
+                <div id="mi-years" class="mi-years"></div>
             </div>
         </div>
     </div>
@@ -1837,7 +1890,30 @@ function fitMapTexts() {
     fitLine(document.getElementById('map-head'), 14, 11);
     fitLine(document.getElementById('mi-place'), 13, 9);
     fitLine(document.getElementById('map-credit'), 12, 8);
+    fitLine(document.getElementById('map-legend'), 13, 9.5);
 }
+// 왼쪽 목록(관할기관 안내 + 고정 안내): 스크롤 없이 한 화면에 들어가게 간격 → 글자 순서로 단계별로 줄여요
+function fitSidebar() {
+    const bar = document.getElementById('sidebar-search');
+    if (!bar || !bar.clientHeight) return;
+    bar.classList.remove('fit-1', 'fit-2', 'fit-3');
+    for (const c of ['fit-1', 'fit-2', 'fit-3']) {
+        if (bar.scrollHeight <= bar.clientHeight + 1) break;
+        bar.classList.add(c);
+    }
+}
+(function () {
+    const run = () => requestAnimationFrame(fitSidebar);
+    const watch = () => {
+        const ol = document.getElementById('office-list'), sub = document.getElementById('sub-info-area');
+        if (ol) new MutationObserver(run).observe(ol, { childList: true, subtree: true });
+        if (sub) new MutationObserver(run).observe(sub, { attributes: true, attributeFilter: ['style'] });
+        run();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+    window.addEventListener('resize', run);
+})();
 window.addEventListener('resize', function() { fitTitle(); fitMapTexts(); });
 document.addEventListener('DOMContentLoaded', function() {
     fitTitle();
@@ -2384,7 +2460,7 @@ const MapView = (() => {
         else if (row) { fill = colorOf(basis.law, T.amts.indexOf(row.priority_amt)); op = FILL_OP; }
         if (mode !== 'dong' && sggCandidates(region.sido, region.sgg).some(s => T.dongSggs.has(region.sido + ' ' + s))) dashed = true;
         if (row) info = row;
-        return { fill, op, dashed, info };
+        return { fill, op, dashed, info, region };
     }
 
     function bboxOf(f) {
@@ -2413,20 +2489,21 @@ const MapView = (() => {
                 ? [].concat(...toPaths(f).map(rings => rings.map(ring => new kakao.maps.Polyline({ path: ring.concat([ring[0]]), zIndex: opts.z || 1 }))))
                 : toPaths(f).map(path => new kakao.maps.Polygon({ path, zIndex: opts.z || 1 }));
             polyCache.set(key, polys);
-            if (opts.info !== undefined) polys.forEach(pg => kakao.maps.event.addListener(pg, 'click', () => showInfo(pg._info, pg._name, pg._law)));
+            if (opts.info !== undefined) polys.forEach(pg => kakao.maps.event.addListener(pg, 'click', () => showInfo(pg._info, pg._name, pg._law, pg._region)));
         }
         polys.forEach(pg => {
             const o = { strokeColor: opts.stroke, strokeWeight: opts.weight, strokeOpacity: opts.sop == null ? 0.9 : opts.sop, strokeStyle: opts.dashed ? 'shortdash' : 'solid' };
             if (!opts.line) { o.fillColor = opts.fill; o.fillOpacity = opts.op; }
             pg.setOptions(o);
-            pg._info = opts.info; pg._name = opts.name; pg._law = opts.law;
+            pg._info = opts.info; pg._name = opts.name; pg._law = opts.law; pg._region = opts.region;
             if (!shown.has(key)) pg.setMap(map);
         });
         return key;
     }
 
     // 위 한 줄은 누른 곳에 따라 바뀌고, 아래 세 줄은 칸이 고정이라 줄이 흔들리지 않아요
-    function setMapInfo(place, cls, depLabel, dep, amt, note) {
+    let lastInfo = null; // 마지막으로 누른 곳 { row, name, law, region }
+    function setMapInfo(place, cls, depLabel, dep, amt, note, judge) {
         const $ = id => document.getElementById(id);
         if (!$('mi-place')) return;
         $('mi-place').textContent = place || '';
@@ -2435,15 +2512,76 @@ const MapView = (() => {
         $('mi-dep').textContent = dep || '-';
         $('mi-amt').textContent = amt || '-';
         $('mi-note').textContent = note || '';
+        const j = $('mi-judge'), box = $('map-info');
+        box.classList.remove('is-in', 'is-out');
+        j.className = 'mi-judge';
+        j.textContent = '';
+        if (judge) { j.classList.add(judge.inRange ? 'in' : 'out'); j.textContent = judge.text; box.classList.add(judge.inRange ? 'is-in' : 'is-out'); }
         fitLine($('mi-place'), 13, 9);
     }
-    function showInfo(row, name, law) {
-        if (!row) { setMapInfo(name || ''); return; }
+    // 위 입력줄의 보증금(상가는 환산보증금)이 이 곳 범위 안인지
+    function judgeInput(row, law) {
+        if (!row || row.inquiry) return null;
+        const v = id => (document.getElementById(id) ? document.getElementById(id).value.replace(/,/g, '').trim() : '');
+        const deposit = parseInt(v('deposit')) || 0, rent = parseInt(v('rent')) || 0;
+        const j = judgePriority(row, law, deposit, rent);
+        if (!j.base) return null;
+        const amt = `${j.base.toLocaleString()}만`;
+        return { inRange: j.isSmall, text: j.isSmall ? `✓ 입력 ${amt} 범위 안` : `✕ 입력 ${amt} 범위 밖` };
+    }
+    // 이 곳의 기간별(연도별) 금액 전체
+    function yearsHtml(region, law, curRow) {
+        const starts = [...new Set(priorityData.filter(r => r.law === law).map(r => r.start))].sort().reverse();
+        const dep = law === '상가' ? '환산보증금' : '보증금';
+        const fmt = d => d ? d.replace(/-/g, '.') : '';
+        const lines = starts.map(st => {
+            const res = findPriorityRow(priorityData, law, st, region);
+            const r = res.row;
+            if (!r) return '';
+            const cur = curRow && r.start === curRow.start;
+            const period = `${fmt(r.start)} ~ ${r.end ? fmt(r.end) : '현재'}`;
+            if (r.inquiry) return `<tr${cur ? ' class="cur"' : ''}><td>${period}</td><td colspan="3">해당 지자체 문의</td></tr>`;
+            return `<tr${cur ? ' class="cur"' : ''}><td>${period}</td><td>${escapeHtml(r.class)}</td><td class="num">${r.max_deposit.toLocaleString()}만 이하</td><td class="num">${r.priority_amt.toLocaleString()}만</td></tr>`;
+        }).join('');
+        return `<table><thead><tr><th>적용 기간</th><th>지역 분류</th><th class="num">${dep} 범위</th><th class="num">최우선변제</th></tr></thead><tbody>${lines}</tbody></table>`;
+    }
+    function setYears(info) {
+        const btn = document.getElementById('mi-more'), box = document.getElementById('mi-years');
+        if (!btn || !box) return;
+        const can = !!(info && info.region && priorityData);
+        btn.classList.toggle('on', can);
+        if (!can) { box.classList.remove('open'); box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); btn.textContent = '연도별 금액 더보기'; return; }
+        if (box.classList.contains('open')) box.innerHTML = yearsHtml(info.region, info.law, info.row);
+    }
+    function showInfo(row, name, law, region, auto) {
+        lastInfo = { row, name, law: law || (row && row.law), region, auto: !!auto };
+        if (!row) { setMapInfo(name || ''); setYears(lastInfo); return; }
         const lw = law || row.law;
         const dep = lw === '상가' ? '환산보증금' : '보증금';
         if (row.inquiry) setMapInfo(`${name} (${lw})`, '해당 지자체 문의', dep + ' 범위', '-', '-', '개발지역이라 동 일부만 해당될 수 있어요');
-        else setMapInfo(`${name} (${lw})`, row.class, dep + ' 범위', `${row.max_deposit.toLocaleString()}만 원 이하`, `최대 ${row.priority_amt.toLocaleString()}만 원`);
+        else setMapInfo(`${name} (${lw})`, row.class, dep + ' 범위', `${row.max_deposit.toLocaleString()}만 원 이하`, `최대 ${row.priority_amt.toLocaleString()}만 원`, '', judgeInput(row, lw));
+        setYears(lastInfo);
     }
+    // 입력줄 금액을 바꾸면 누른 곳 판단 색도 다시
+    ['deposit', 'rent'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => { if (lastInfo && lastInfo.row) showInfo(lastInfo.row, lastInfo.name, lastInfo.law, lastInfo.region, lastInfo.auto); }); });
+    // 지도를 누르기 전에는 검색한 주소의 지역을 보여 줘요
+    function showAuto(basis) {
+        if (lastInfo && !lastInfo.auto) return;
+        if (typeof selectedRegion === 'undefined' || !selectedRegion || !selectedRegion.sido) return;
+        const res = findPriorityRow(priorityData, basis.law, basis.date, selectedRegion);
+        const nm = [selectedRegion.sgg, (selectedRegion.dongs || [])[0]].filter(Boolean).join(' ') || selectedRegion.sido;
+        showInfo(res.row, `검색 주소 ${nm}`, basis.law, selectedRegion, true);
+    }
+    document.addEventListener('click', e => {
+        const btn = e.target.closest && e.target.closest('#mi-more');
+        if (!btn || !lastInfo) return;
+        const box = document.getElementById('mi-years');
+        const open = !box.classList.contains('open');
+        box.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? '연도별 금액 접기' : '연도별 금액 더보기';
+        box.innerHTML = open ? yearsHtml(lastInfo.region, lastInfo.law, lastInfo.row) : '';
+    });
 
     // 설정일이 없으면 색칠을 모두 내림 (주소·기관·직선만 남김)
     function clearFills(msg) {
@@ -2451,7 +2589,7 @@ const MapView = (() => {
         shown = new Set();
         basisKey = '';
         document.getElementById('map-head').innerText = '최우선변제 지도 · 색칠 꺼짐';
-        setMapInfo('');
+        setMapInfo(''); lastInfo = null; setYears(null);
         document.getElementById('map-legend').innerHTML = `<span class="lg-wait">${escapeHtml(msg)}</span>`;
         fitMapTexts();
     }
@@ -2491,14 +2629,14 @@ const MapView = (() => {
             Object.entries(geo.dong).forEach(([code, fc]) => fc.features.forEach(f => {
                 if (!hits(bboxOf(f), vb)) return;
                 const st = styleFor(f, 'dong', basis, T);
-                put('d' + f.properties.id, f, { fill: st.fill, op: st.op, stroke: st.op > 0.05 ? st.fill : '#94a3b8', weight: 1, sop: 0.45, info: st.info, law: basis.law, name: `${f.properties.sg} ${f.properties.dn}` });
+                put('d' + f.properties.id, f, { fill: st.fill, op: st.op, stroke: st.op > 0.05 ? st.fill : '#94a3b8', weight: 1, sop: 0.45, info: st.info, region: st.region, law: basis.law, name: `${f.properties.sg} ${f.properties.dn}` });
             }));
         } else {
             geo.sgg.features.forEach(f => {
                 if (!hits(bboxOf(f), vb)) return;
                 const st = styleFor(f, 'sgg', basis, T);
                 const sw = mode === 'sgg' ? (st.dashed ? 1.5 : 1) : 0;
-                put('g' + f.properties.sgg + mode, f, { fill: st.fill, op: st.op, stroke: st.dashed ? '#6b7280' : st.fill, weight: sw, sop: st.dashed ? 0.7 : 0.5, dashed: st.dashed, info: st.info, law: basis.law, name: `${f.properties.sd} ${f.properties.sg}` });
+                put('g' + f.properties.sgg + mode, f, { fill: st.fill, op: st.op, stroke: st.dashed ? '#6b7280' : st.fill, weight: sw, sop: st.dashed ? 0.7 : 0.5, dashed: st.dashed, info: st.info, region: st.region, law: basis.law, name: `${f.properties.sd} ${f.properties.sg}` });
             });
         }
         geo.sido.features.forEach(f => {
@@ -2509,6 +2647,7 @@ const MapView = (() => {
         shown.forEach(k => { if (!want.has(k)) (polyCache.get(k) || []).forEach(pg => pg.setMap(null)); });
         shown = want;
         renderLegend(T, mode, basis.law);
+        showAuto(basis);
     }
 
     function renderLegend(T, mode, law) {
@@ -2516,10 +2655,10 @@ const MapView = (() => {
         const dep = law === '상가' ? '환산보증금' : '보증금';
         const items = [`<span class="lg-law">${law === '상가' ? '상가 (주황)' : '주택 (파랑)'} · ${dep} 기준</span>`].concat(T.amts.map((a, i) => {
             const r = T.label[a];
-            return `<span class="lg-item"><i style="background:${colorOf(law, i)}"></i><b>${escapeHtml(r.class)}</b> · ${r.max_deposit.toLocaleString()}만 이하 → ${a.toLocaleString()}만</span>`;
+            return `<span class="lg-item" title="${escapeHtml(r.class)}: ${dep} ${r.max_deposit.toLocaleString()}만 원 이하 → 최대 ${a.toLocaleString()}만 원"><i style="background:${colorOf(law, i)}"></i><b>${escapeHtml(r.class)}</b></span>`;
         }));
         if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
-        if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 달라요 (확대하면 동별로 보여요)</span>`);
+        if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 다름 (확대)</span>`);
         el.innerHTML = items.join('');
         fitMapTexts();
     }
@@ -2550,6 +2689,7 @@ const MapView = (() => {
     return {
         setPick(lat, lng, address, offices) {
             pick = { lat, lng, address, offices: offices.map(o => ({ name: o.name, lat: o.lat, lng: o.lng, dist: o.dist })) };
+            if (lastInfo) lastInfo.auto = true; // 새 주소를 고르면 지도 안내도 그 주소로
             if (isActive() && ensureMap()) { map.relayout(); drawPick(); scheduleRedraw(); }
             else pick._pending = true;
         },
@@ -2763,8 +2903,11 @@ window.Welcome = (function () {
         const sd = r && r.sido;
         const v = reb && sd && reb.sido[sd];
         if (v == null) { note.style.display = 'none'; return; }
-        note.textContent = `참고: ${sd} 실제 전월세 전환율 ${v}% (한국부동산원 R-ONE, ${monthText(reb.month)})`;
+        const ym = String(reb.month || '').split('-');
+        const when = ym[0] && ym[1] ? `${ym[0].slice(2)}.${ym[1]}` : '';
+        note.textContent = `참고: ${sd} 실제 전환율 ${v}% (부동산원 R-ONE${when ? ' ' + when : ''})`;
         note.style.display = 'block';
+        if (typeof fitLine === 'function') fitLine(note, 11, 9);
     }
 
     function start() {

@@ -33,38 +33,37 @@ function field(o, names, depth = 0) {
     return '';
 }
 // 객체 안의 모든 조문 비슷한 묶음을 모아요
-function articleNodes(j, out = [], depth = 0) {
-    if (!j || typeof j !== 'object' || depth > 6) return out;
-    if (Array.isArray(j)) { j.forEach(x => articleNodes(x, out, depth + 1)); return out; }
-    const keys = Object.keys(j);
-    if (keys.some(k => /^(조문내용|조문번호|article_no|articleNo|jo)$/i.test(k))) out.push(j);
-    Object.values(j).forEach(v => { if (v && typeof v === 'object') articleNodes(v, out, depth + 1); });
-    return out;
-}
 
 // "3-2" → { no: 3, br: 2, label: '제3조의2' }
 function parseArticle(s) {
     const m = String(s || '').trim().match(/^(\d{1,3})(?:-(\d{1,2}))?$/);
     if (!m) return null;
     const no = +m[1], br = m[2] ? +m[2] : 0;
-    return { no, br, label: `제${no}조${br ? '의' + br : ''}`, key: `${no}-${br}` };
+    return { no, br, label: `제${no}조${br ? '의' + br : ''}`, key: br ? `${no}-${br}` : String(no) };
 }
 
-// 조문 묶음 하나를 화면에 보일 글로 (항·호·목까지 이어 붙여요)
+// 법제처 get_article 답(JSON: 제목·본문·항[항번호·내용·호[호번호·내용·목[목번호·내용]]])을 화면에 보일 글로
 function nodeText(n) {
-    const parts = [];
-    const head = plain(field(n, ['조문내용', 'content', 'text']));
-    if (head) parts.push(head);
-    const walk = (x, depth = 0) => {
-        if (!x || typeof x !== 'object' || depth > 6) return;
-        if (Array.isArray(x)) { x.forEach(y => walk(y, depth + 1)); return; }
-        for (const [k, v] of Object.entries(x)) {
-            if (/^(항내용|호내용|목내용)$/.test(k) && typeof v === 'string') parts.push(plain(v));
-            else if (v && typeof v === 'object' && /^(항|호|목)$/.test(k)) walk(v, depth + 1);
-        }
+    const lines = [];
+    const add = (num, txt, indent) => {
+        let t = plain(txt);
+        if (!t) return;
+        const no = plain(num);
+        if (no && !t.startsWith(no)) t = no + ' ' + t;
+        lines.push(indent + t);
     };
-    walk(n);
-    return parts.filter(Boolean).join('\n');
+    let head = plain(n['본문'] || n['조문내용'] || '');
+    head = head.replace(/^제\s*\d+\s*조(의\s*\d+)?\s*(\([^)]*\))?\s*/, '');
+    if (head) lines.push(head);
+    const arr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []);
+    arr(n['항']).forEach(h => {
+        add(h['항번호'], h['내용'] || h['항내용'], '');
+        arr(h['호']).forEach(ho => {
+            add(ho['호번호'], ho['내용'] || ho['호내용'], '  ');
+            arr(ho['목']).forEach(m => add(m['목번호'], m['내용'] || m['목내용'], '    '));
+        });
+    });
+    return lines.join('\n');
 }
 
 function schemaProps(tool) { return Object.keys(((tool && tool.inputSchema) || {}).properties || {}); }
@@ -81,18 +80,17 @@ async function fetchArticles(law, arts, opts = {}) {
         if (a.br) args.branch = a.br;
         let text = '';
         try { text = await c.call(tool.name, args); } catch (e) { if (opts.log) opts.log(e.message); continue; }
-        if (opts.raw) raws.push(text.slice(0, 3000));
+        if (opts.raw) raws.push(text.slice(0, 600));
         const j = tryJson(text);
         let body = '', title = '';
         if (j && typeof j === 'object') {
             meta = {
-                enforced: ymd(field(j, ['시행일자', 'enforcement_date', 'effective_date', 'ef_yd'])) || meta.enforced || '',
-                promulgated: ymd(field(j, ['공포일자', 'promulgation_date'])) || meta.promulgated || '',
-                number: field(j, ['공포번호', 'promulgation_no']) || meta.number || ''
+                enforced: ymd(field(j, ['법령_시행일자', '시행일자', 'enforcement_date', 'ef_yd'])) || meta.enforced || '',
+                promulgated: ymd(field(j, ['법령_공포일자', '공포일자'])) || meta.promulgated || '',
+                number: field(j, ['법령_공포번호', '공포번호']) || meta.number || ''
             };
-            title = field(j, ['조문제목', 'title']);
-            const nodes = articleNodes(j);
-            body = nodes.length ? nodeText(nodes[0]) : plain(field(j, ['조문내용', '본문', 'content', 'text']));
+            title = plain(field(j, ['제목', '조문제목', 'title']));
+            body = nodeText(j);
         } else {
             body = plain(text);
             const m = body.match(/시행\s*(\d{4})\s*[.\-]\s*(\d{1,2})\s*[.\-]\s*(\d{1,2})/);
@@ -137,4 +135,3 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.parseArticle = parseArticle;
 module.exports.nodeText = nodeText;
-module.exports.articleNodes = articleNodes;

@@ -807,6 +807,75 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
 @container (max-width: 760px) {
     .mi-body { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- 2026-12-15 5차: 오른쪽 출력 칸을 스크롤 없이 한 화면에 (넓은 화면) ---- */
+.map-side { flex-direction: column; }
+@container (min-width: 1180px) {
+    #map-wide.on { display: grid !important; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 16px; align-items: stretch; }
+    #map-wide.on .map-top { grid-column: 1; grid-row: 1; margin: 0; min-height: 0; display: block; }
+    #map-wide.on #kmap { grid-column: 2; grid-row: 1; height: var(--map-h, clamp(420px, 60vh, 640px)); }
+    #map-wide.on #map-credit { grid-column: 1 / -1; grid-row: 2; }
+    #map-wide.on .map-side { height: var(--map-h, auto); overflow: hidden; }
+    #map-wide.on #map-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    #map-wide.on .mi-tiles { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); flex: none; }
+    #map-wide.on .mi-body { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    #map-wide.on .mi-sec { display: flex; flex-direction: column; min-height: 0; }
+    #map-wide.on .mi-law { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    #map-wide.on .mi-years { flex: 1 1 auto; min-height: 0; max-height: none; }
+    #map-wide.on .mi-years table { font-size: 12px; }
+    #map-wide.on .mi-years th, #map-wide.on .mi-years td { padding: 3px 6px; }
+    #map-wide.on .mi-years td:nth-child(2) { white-space: normal; word-break: keep-all; }
+    #map-wide.on .map-legend-row { flex: none; }
+}
+/* 넘치면 단계별로 간격 → 글자 순서로 줄여요 (rp-fit-1 ~ 3) */
+#right-pane.rp-fit-1 { padding: 16px 20px 14px 24px; }
+.rp-fit-1 #top-row { row-gap: 12px; column-gap: 18px; }
+.rp-fit-1 #timeline-container { padding: 14px 16px 12px; }
+.rp-fit-1 .contract-settings { margin-bottom: 16px; }
+.rp-fit-1 #notice-detail-info { margin-top: 22px; padding: 8px 12px; }
+.rp-fit-1 #calculator-container { padding: 12px 14px; }
+.rp-fit-1 .calc-box { margin-bottom: 10px; }
+.rp-fit-1 .category-btn { padding: 9px 8px 7px; }
+.rp-fit-1 .map-side { padding: 10px 14px 8px; }
+.rp-fit-1 .map-side-head { padding-bottom: 6px; margin-bottom: 8px; }
+.rp-fit-1 .mi-body { margin-top: 8px; }
+.rp-fit-1 .map-legend-row { margin-top: 8px; padding-top: 6px; }
+.rp-fit-1 #map-credit { margin-top: 2px; }
+.rp-fit-2 #notice-detail-info { font-size: 12.5px; margin-top: 18px; }
+.rp-fit-2 .priority-box { padding: 8px 12px !important; font-size: 12.5px; }
+.rp-fit-2 .priority-box .calc-row { font-size: 12.5px; }
+.rp-fit-2 .calc-row, .rp-fit-2 .calc-subtitle { font-size: 12.5px; margin-bottom: 3px; }
+.rp-fit-2 .category-btn { font-size: 14px; padding: 7px 8px 6px; }
+.rp-fit-2 .mi-tile { padding: 5px 9px; }
+.rp-fit-2 .mi-tile b { font-size: 14px; }
+.rp-fit-2 .mi-tier { padding: 6px 9px; }
+.rp-fit-3 #right-pane, #right-pane.rp-fit-3 { padding: 12px 16px 10px 20px; }
+.rp-fit-3 #top-row { row-gap: 10px; }
+.rp-fit-3 .contract-settings { margin-bottom: 12px; font-size: 12.5px; }
+.rp-fit-3 #notice-detail-info { margin-top: 16px; font-size: 12px; }
+.rp-fit-3 .priority-box, .rp-fit-3 .priority-box .calc-row { font-size: 12px; }
+.rp-fit-3 .calc-row, .rp-fit-3 .calc-subtitle { font-size: 12px; }
+.rp-fit-3 .mi-chips li { font-size: 12px; padding: 1px 6px; }
+.rp-fit-3 .mi-desc { font-size: 11.5px; }
+.rp-fit-3 .mi-h { font-size: 13px; margin-bottom: 4px; }
+/* 첫 화면 전국 지도도 한 화면 높이에 맞춰요 */
+#wel-svg { height: var(--wel-h, clamp(460px, calc(100vh - 140px), 820px)); }
+
+/* 적용되는 보호: 칸에 마우스를 올리면 조문 전문 */
+.mi-tier[data-arts] { cursor: help; position: relative; }
+.mi-tier[data-arts]:hover, .mi-tier[data-arts]:focus-visible { box-shadow: 0 0 0 2px rgba(0,44,118,0.35); outline: none; }
+.mi-tier-more { display: block; margin-top: 4px; font-size: 11px; color: var(--ci-blue); font-weight: 600; }
+.mi-h small.mi-hover-hint { color: var(--ci-blue); font-weight: 600; }
+#law-pop { position: fixed; z-index: 3000; width: min(520px, calc(100vw - 24px)); max-height: min(72vh, 640px); overflow-y: auto; background: #fff; border: 1px solid var(--border-strong, #9aa5b8); border-top: 4px solid var(--ci-navy); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,0.22); padding: 12px 16px 12px; font-size: 13px; color: #1f2937; line-height: 1.6; display: none; }
+#law-pop.on { display: block; }
+#law-pop .lp-h { font-size: 14.5px; font-weight: 800; color: var(--ci-navy); margin: 0 0 2px; }
+#law-pop .lp-sub { font-size: 11.5px; color: var(--text-sub); margin: 0 0 8px; }
+#law-pop .lp-art { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+#law-pop .lp-art h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 800; color: var(--ci-gray); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+#law-pop .lp-art h4 a { font-size: 11.5px; font-weight: 600; color: var(--ci-blue); white-space: nowrap; }
+#law-pop .lp-text { white-space: pre-wrap; word-break: keep-all; margin: 0; }
+#law-pop .lp-note { font-size: 12px; color: #b45309; margin: 4px 0 6px; }
+#law-pop .lp-src { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; font-size: 11.5px; color: var(--text-sub); }
 </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -1088,7 +1157,7 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
                 </div>
                 <div id="mi-note" class="mi-note"></div>
                 <div class="mi-body">
-                    <section class="mi-sec"><h3 class="mi-h">적용되는 보호 <small id="mi-law-sub"></small></h3><div id="mi-law" class="mi-law"></div></section>
+                    <section class="mi-sec"><h3 class="mi-h">적용되는 보호 <small id="mi-law-sub"></small><small class="mi-hover-hint">칸에 마우스를 올리면 조문 전문</small></h3><div id="mi-law" class="mi-law"></div></section>
                     <section class="mi-sec"><h3 class="mi-h">이 곳의 연도별 금액 <small>기준 기간 강조</small></h3><div id="mi-years" class="mi-years"><p class="mi-empty">지도를 누르면 그 곳의 기간별 금액이 나와요.</p></div></section>
                 </div>
             </div>
@@ -2041,15 +2110,94 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // 지도 안내 칸(계산기 아래)은 지도 탭이 보일 때만 보여요
+// 오른쪽 출력 칸: 넓은 화면에서는 스크롤 없이 한 화면에 들어가게 간격 → 글자 순서로 줄이고, 지도 높이를 남은 높이에 맞춰요
+const RP_MIN_MAP = 300;
+let rpQueued = false;
+function queueFitRightPane() {
+    if (rpQueued) return;
+    rpQueued = true;
+    requestAnimationFrame(() => { rpQueued = false; fitRightPane(); });
+}
+function fitRightPane() {
+    const pane = document.getElementById('right-pane');
+    if (!pane || !pane.clientHeight) return;
+    const levels = ['rp-fit-1', 'rp-fit-2', 'rp-fit-3'];
+    const wide = document.getElementById('map-wide');
+    const box = document.querySelector('.category-content-box');
+    const welcome = document.body.classList.contains('welcome-on');
+    const before = pane.style.getPropertyValue('--map-h');
+    pane.classList.remove(...levels);
+    pane.style.removeProperty('--map-h');
+    pane.style.removeProperty('--wel-h');
+    if (box) { box.style.maxHeight = ''; box.style.overflowY = ''; }
+    const cs = getComputedStyle(pane);
+    const padB = parseFloat(cs.paddingBottom) || 0;
+    const big = pane.clientWidth >= 1180 + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const over = () => pane.scrollHeight > pane.clientHeight + 1;
+    const topOf = el => el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+    if (welcome) {
+        const svg = document.getElementById('wel-svg');
+        if (svg && big) {
+            const h = Math.floor(pane.clientHeight - padB - topOf(svg));
+            pane.style.setProperty('--wel-h', Math.max(360, Math.min(h, 820)) + 'px');
+        }
+        for (const c of levels) { if (!over()) break; pane.classList.add(c); }
+        return;
+    }
+    if (!big) return;   // 좁은 화면은 차례대로 쌓고 오른쪽만 스크롤
+    const mapOn = wide && wide.classList.contains('on');
+    const credit = document.getElementById('map-credit');
+    const avail = () => {
+        if (mapOn) {
+            const creditH = credit ? credit.getBoundingClientRect().height + 6 : 0;
+            return Math.floor(pane.clientHeight - padB - topOf(wide) - creditH - 2);
+        }
+        return box ? Math.floor(pane.clientHeight - padB - topOf(box) - 2) : 0;
+    };
+    let h = avail();
+    for (const c of levels) {
+        if (h >= (mapOn ? 420 : 280)) break;
+        pane.classList.add(c);
+        h = avail();
+    }
+    if (mapOn) {
+        h = Math.max(RP_MIN_MAP, Math.min(h, 900));
+        pane.style.setProperty('--map-h', h + 'px');
+        if (before !== h + 'px' && typeof MapView !== 'undefined' && MapView.relayout) MapView.relayout();
+    } else if (box && h > 120) {
+        box.style.maxHeight = h + 'px';
+        box.style.overflowY = 'auto';
+    }
+}
+(function () {
+    const later = () => { queueFitRightPane(); setTimeout(queueFitRightPane, 450); setTimeout(queueFitRightPane, 1200); };
+    function setup() {
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(queueFitRightPane);
+            ['right-pane', 'timeline-container', 'calc-col', 'category-container', 'welcome'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) ro.observe(el);
+            });
+        }
+        new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        later();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+    window.addEventListener('load', later);
+    window.addEventListener('resize', queueFitRightPane);
+})();
+
 function syncMapSide() {
     const side = document.getElementById('map-side');
     const cat = document.getElementById('category-container');
     const panel = document.getElementById('map-panel');
     if (!side || !cat || !panel) return;
     const on = (cat.style.display !== 'none' && cat.style.display !== '' && panel.classList.contains('active'));
-    side.style.display = on ? 'block' : 'none';
+    side.style.display = on ? 'flex' : 'none';
     const wide = document.getElementById('map-wide');
-    if (wide) wide.style.display = on ? 'block' : 'none';
+    if (wide) { wide.style.display = on ? 'block' : 'none'; wide.classList.toggle('on', on); }
+    if (typeof queueFitRightPane === 'function') queueFitRightPane();
 }
 document.addEventListener('DOMContentLoaded', function() {
     const cat = document.getElementById('category-container');
@@ -2672,9 +2820,22 @@ const MapView = (() => {
         }
     };
     function chips(list) { return `<ul class="mi-chips">${list.map(([n, a]) => `<li><b>${n}</b><span>${a}</span></li>`).join('')}</ul>`; }
-    function tier(title, cond, state, body) {
+    // 칩의 조문 표기('제3조의2', '제10조의3~제10조의7')를 서버 요청용 번호('3-2', '10-3' …)로
+    function artKeys(list, extra) {
+        const out = (extra || []).slice();
+        const one = t => { const m = String(t).match(/제(\d+)조(?:의(\d+))?/); return m ? m[1] + (m[2] ? '-' + m[2] : '') : null; };
+        list.forEach(([, a]) => {
+            const r = String(a).match(/^제(\d+)조의(\d+)~제\1조의(\d+)$/);
+            if (r) { for (let i = +r[2]; i <= +r[3]; i++) out.push(r[1] + '-' + i); return; }
+            const k = one(a); if (k) out.push(k);
+        });
+        return [...new Set(out)];
+    }
+    let tierLaw = '주택';
+    function tier(title, cond, state, body, arts) {
         const badge = state === 'in' ? '<em class="st in">적용</em>' : state === 'out' ? '<em class="st out">해당 안 됨</em>' : '';
-        return `<div class="mi-tier ${state || ''}"><div class="mi-tier-h">${badge}<span class="t">${title}</span><span class="c">${cond}</span></div>${body}</div>`;
+        const attrs = arts && arts.length ? ` data-law="${tierLaw}" data-title="${escapeHtml(title)}" data-arts="${arts.join(',')}" tabindex="0"` : '';
+        return `<div class="mi-tier ${state || ''}"${attrs}><div class="mi-tier-h">${badge}<span class="t">${title}</span><span class="c">${cond}</span></div>${body}</div>`;
     }
     function lawHtml(row, law, region) {
         const { deposit, rent } = inputNums();
@@ -2685,16 +2846,18 @@ const MapView = (() => {
         const dep = law === '상가' ? '환산보증금' : '보증금';
         const out = [];
         const smallDesc = L.small[0][2];
-        if (!row) out.push(tier('소액임차인', '이 기준일엔 최우선변제 기준이 없어요', has ? 'out' : '', chips(L.small)));
-        else if (row.inquiry) out.push(tier('소액임차인', '금액 기준은 해당 지자체 문의', '', chips(L.small)));
-        else out.push(tier('소액임차인', `${dep} ${row.max_deposit.toLocaleString()}만 원 이하 · 최대 ${row.priority_amt.toLocaleString()}만 원`, st(base <= row.max_deposit), chips(L.small) + `<p class="mi-desc">${smallDesc}</p>`));
+        tierLaw = law === '상가' ? '상가' : '주택';
+        const sa = artKeys(L.small);
+        if (!row) out.push(tier('소액임차인', '이 기준일엔 최우선변제 기준이 없어요', has ? 'out' : '', chips(L.small), sa));
+        else if (row.inquiry) out.push(tier('소액임차인', '금액 기준은 해당 지자체 문의', '', chips(L.small), sa));
+        else out.push(tier('소액임차인', `${dep} ${row.max_deposit.toLocaleString()}만 원 이하 · 최대 ${row.priority_amt.toLocaleString()}만 원`, st(base <= row.max_deposit), chips(L.small) + `<p class="mi-desc">${smallDesc}</p>`, sa));
         if (law === '상가') {
             const sc = scopeRowFor(region).row;
             const lim = sc && sc.scope_limit;
-            out.push(tier('상가법 적용 범위 이내', lim ? `환산보증금 ${lim.toLocaleString()}만 원 이하` : '적용 범위 금액 확인 필요', lim ? st(base <= lim) : '', chips(L.scope)));
-            out.push(tier('범위를 넘어도 적용', '제2조 제3항 · 금액과 관계없이', has ? 'in' : '', chips(L.always)));
+            out.push(tier('상가법 적용 범위 이내', lim ? `환산보증금 ${lim.toLocaleString()}만 원 이하` : '적용 범위 금액 확인 필요', lim ? st(base <= lim) : '', chips(L.scope), artKeys(L.scope)));
+            out.push(tier('범위를 넘어도 적용', '제2조 제3항 · 금액과 관계없이', has ? 'in' : '', chips(L.always), artKeys(L.always, ['2'])));
         } else {
-            out.push(tier('모든 주택 임차인', '금액과 관계없이', has ? 'in' : '', chips(L.all)));
+            out.push(tier('모든 주택 임차인', '금액과 관계없이', has ? 'in' : '', chips(L.all), artKeys(L.all)));
         }
         return out.join('');
     }
@@ -2719,6 +2882,102 @@ const MapView = (() => {
             }
         }
     }
+    // ---- 적용되는 보호 칸에 마우스를 올리거나 칸을 고르면(키보드) 그 칸 조문의 전문을 보여 줘요 ----
+    // 글은 법제처(국가법령정보센터)에서 그때그때 현행 조문을 받아 와요(/api/law-article). 못 받으면 법제처 링크만 보여요.
+    const LAW_FULL = { 주택: '주택임대차보호법', 상가: '상가건물임대차보호법' };
+    const lawCache = new Map();
+    let popEl = null, popFor = null, popHide = null;
+    const artLabel = k => { const [n, b] = k.split('-'); return `제${n}조${b ? '의' + b : ''}`; };
+    const lawLink = (law, k) => `https://www.law.go.kr/법령/${encodeURIComponent(law)}/${encodeURIComponent(artLabel(k))}`;
+    function loadArticles(law, keys) {
+        const key = law + '|' + keys.join(',');
+        if (!lawCache.has(key)) {
+            const p = fetch(`/api/law-article?law=${encodeURIComponent(law)}&a=${encodeURIComponent(keys.join(','))}`)
+                .then(r => r.ok ? r.json() : null).catch(() => null)
+                .then(j => { if (!j || !j.ok) lawCache.delete(key); return j; });
+            lawCache.set(key, p);
+        }
+        return lawCache.get(key);
+    }
+    function popBox() {
+        if (popEl) return popEl;
+        popEl = document.createElement('div');
+        popEl.id = 'law-pop';
+        popEl.setAttribute('role', 'dialog');
+        popEl.addEventListener('mouseenter', () => clearTimeout(popHide));
+        popEl.addEventListener('mouseleave', () => hidePop(200));
+        document.body.appendChild(popEl);
+        return popEl;
+    }
+    // 칸의 오른쪽(지도 위)에, 자리가 없으면 왼쪽에, 그래도 없으면 칸 아래에 띄워요
+    function placePop(el) {
+        const r = el.getBoundingClientRect(), p = popBox();
+        const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+        let left = r.right + 10, top = r.top;
+        if (left + w > vw - 8) left = r.left - w - 10;
+        if (left < 8) {
+            left = Math.max(8, Math.min(vw - w - 8, r.left));
+            top = (r.bottom + 6 + h < vh - 8) ? r.bottom + 6 : r.top - h - 6;
+        }
+        top = Math.max(8, Math.min(top, vh - h - 8));
+        p.style.left = Math.round(left) + 'px';
+        p.style.top = Math.round(top) + 'px';
+    }
+    function popHtml(law, title, keys, j) {
+        const head = `<p class="lp-h">${escapeHtml(title)} · ${law} 조문 전문</p>`;
+        if (j === undefined) return head + `<p class="lp-sub">법제처에서 현행 조문을 불러오는 중이에요…</p>`;
+        const arts = (j && j.articles) || {};
+        const enf = j && j.meta && j.meta.enforced ? j.meta.enforced.replace(/-/g, '.') : '';
+        const missing = keys.filter(k => !arts[k]);
+        const body = keys.map(k => {
+            const a = arts[k];
+            const t = a ? `${a.label}${a.title ? '(' + escapeHtml(a.title) + ')' : ''}` : artLabel(k);
+            const link = `<a href="${lawLink(law, k)}" target="_blank" rel="noopener">법제처에서 보기</a>`;
+            return `<div class="lp-art"><h4><span>${t}</span>${link}</h4>${a ? `<p class="lp-text">${escapeHtml(a.text)}</p>` : ''}</div>`;
+        }).join('');
+        const note = !j || !j.ok ? '<p class="lp-note">지금은 법제처에서 조문을 받아 오지 못했어요. 조문 옆 링크에서 원문을 볼 수 있어요.</p>'
+            : missing.length ? `<p class="lp-note">${missing.map(artLabel).join(', ')}는 받아 오지 못했어요. 링크에서 원문을 볼 수 있어요.</p>` : '';
+        const src = j && j.ok ? `<div class="lp-src">출처: 법제처 국가법령정보센터 현행 ${law}${enf ? ` (시행 ${enf})` : ''}. 받아 온 글을 그대로 보여 드려요.</div>` : '';
+        return head + note + body + src;
+    }
+    function showPop(el) {
+        clearTimeout(popHide);
+        const law = LAW_FULL[el.dataset.law] || LAW_FULL['주택'];
+        const keys = el.dataset.arts.split(',').filter(Boolean);
+        const title = el.dataset.title || '';
+        const p = popBox();
+        popFor = el;
+        p.innerHTML = popHtml(law, title, keys, undefined);
+        p.classList.add('on');
+        p.scrollTop = 0;
+        placePop(el);
+        loadArticles(law, keys).then(j => {
+            if (popFor !== el) return;
+            p.innerHTML = popHtml(law, title, keys, j || null);
+            placePop(el);
+        });
+    }
+    function hidePop(delay) {
+        clearTimeout(popHide);
+        popHide = setTimeout(() => { if (popEl) popEl.classList.remove('on'); popFor = null; }, delay || 0);
+    }
+    (function wirePop() {
+        const box = document.getElementById('mi-law');
+        if (!box) return;
+        box.addEventListener('mouseover', e => {
+            const t = e.target.closest('.mi-tier[data-arts]');
+            if (t && t !== popFor) showPop(t); else if (t) clearTimeout(popHide);
+        });
+        box.addEventListener('mouseout', e => {
+            const t = e.target.closest('.mi-tier[data-arts]');
+            if (t && !t.contains(e.relatedTarget) && !(popEl && popEl.contains(e.relatedTarget))) hidePop(250);
+        });
+        box.addEventListener('focusin', e => { const t = e.target.closest('.mi-tier[data-arts]'); if (t) showPop(t); });
+        box.addEventListener('focusout', e => { if (!(popEl && popEl.contains(e.relatedTarget))) hidePop(150); });
+        box.addEventListener('scroll', () => { if (popFor) placePop(popFor); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') hidePop(0); });
+        window.addEventListener('resize', () => hidePop(0));
+    })();
     // 이 곳의 기간별(연도별) 금액 전체
     function yearsHtml(region, law, curRow) {
         const starts = [...new Set(priorityData.filter(r => r.law === law).map(r => r.start))].sort().reverse();
@@ -2881,7 +3140,8 @@ const MapView = (() => {
             if (pick && pick._pending) { pick._pending = false; drawPick(); }
             scheduleRedraw();
         },
-        refresh() { scheduleRedraw(); }
+        refresh() { scheduleRedraw(); },
+        relayout() { if (map) { map.relayout(); scheduleRedraw(); } }
     };
 })();
 

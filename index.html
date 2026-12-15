@@ -863,20 +863,6 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
 #wel-svg { height: var(--wel-h, clamp(460px, calc(100vh - 140px), 820px)); }
 
 /* 적용되는 보호: 칸에 마우스를 올리면 조문 전문 */
-.mi-tier[data-arts] { cursor: help; position: relative; }
-.mi-tier[data-arts]:hover, .mi-tier[data-arts]:focus-visible { box-shadow: 0 0 0 2px rgba(0,44,118,0.35); outline: none; }
-.mi-tier-more { display: block; margin-top: 4px; font-size: 11px; color: var(--ci-blue); font-weight: 600; }
-.mi-h small.mi-hover-hint { color: var(--ci-blue); font-weight: 600; }
-#law-pop { position: fixed; z-index: 3000; width: min(520px, calc(100vw - 24px)); max-height: min(72vh, 640px); overflow-y: auto; background: #fff; border: 1px solid var(--border-strong, #9aa5b8); border-top: 4px solid var(--ci-navy); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,0.22); padding: 12px 16px 12px; font-size: 13px; color: #1f2937; line-height: 1.6; display: none; }
-#law-pop.on { display: block; }
-#law-pop .lp-h { font-size: 14.5px; font-weight: 800; color: var(--ci-navy); margin: 0 0 2px; }
-#law-pop .lp-sub { font-size: 11.5px; color: var(--text-sub); margin: 0 0 8px; }
-#law-pop .lp-art { border-top: 1px solid var(--line); padding: 8px 0 6px; }
-#law-pop .lp-art h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 800; color: var(--ci-gray); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-#law-pop .lp-art h4 a { font-size: 11.5px; font-weight: 600; color: var(--ci-blue); white-space: nowrap; }
-#law-pop .lp-text { white-space: pre-wrap; word-break: keep-all; margin: 0; }
-#law-pop .lp-note { font-size: 12px; color: #b45309; margin: 4px 0 6px; }
-#law-pop .lp-src { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; font-size: 11.5px; color: var(--text-sub); }
 
 /* ---- 2026-12-15 6차: 입력줄을 가장 긴 주소(전남광주통합특별시 나주시 중야1길 37, 101동 1001호)에 맞춰 줄이고, 오른쪽 위에 유틸리티 ---- */
 @media (min-width: 761px) {
@@ -911,6 +897,36 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
     #map-wide.on .mi-years table { table-layout: auto; width: 100%; font-size: 11.5px; letter-spacing: -0.2px; }
     #map-wide.on .mi-years th, #map-wide.on .mi-years td { padding: 3px 5px; }
     #map-wide.on .mi-years td:first-child { white-space: normal; word-break: keep-all; }
+}
+/* 8차: 지도 안내 다시 짜기. 제목 자리에 최우선변제 지도 줄, 연도별 금액(전체 폭) → 적용되는 보호 순서 */
+#map-side .map-side-head #map-head { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 14px; font-weight: 800; color: var(--ci-navy); }
+.mi-body { display: flex !important; flex-direction: column; gap: 10px; margin-top: 0; }
+.mi-sec { min-width: 0; }
+.mi-h { display: flex; align-items: baseline; gap: 8px; }
+.mi-h .mi-h-t { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mi-h .mi-place { flex: 1 1 auto; text-align: right; font-size: 13px; }
+.mi-years { max-height: 172px; overflow-x: hidden; }
+.mi-years table { table-layout: auto; width: 100%; }
+.mi-years td, .mi-years th { white-space: nowrap; }
+.mi-years tr.cur td { background: #e5efff; color: var(--ci-navy); font-weight: 800; }
+.mi-years tr.cur.in td { background: #eaf6dc; color: #2f5d12; }
+.mi-years tr.cur.in td:first-child { box-shadow: inset 3px 0 0 #7fb04a; }
+.mi-years tr.cur.out td { background: #fdeceb; color: #b3261e; }
+.mi-years tr.cur.out td:first-child { box-shadow: inset 3px 0 0 #d93a2f; }
+.mi-years .mi-judge { margin-right: 6px; font-size: 11px; padding: 0 5px; vertical-align: 1px; }
+.mi-note { margin-top: 4px; }
+.lg-item i.lg-inq { background: rgba(156,163,175,0.5); border: 1.5px dashed #6b7280; opacity: 1; }
+.map-legend-row { margin-top: 8px; padding-top: 8px; }
+@container (min-width: 1180px) {
+    #map-wide.on .mi-body { flex: 1 1 auto; min-height: 0; display: flex !important; }
+    #map-wide.on .mi-sec { display: flex; flex-direction: column; min-height: 0; }
+    #map-wide.on .mi-sec-years { flex: 0 1 auto; max-height: 46%; }
+    #map-wide.on .mi-sec-law { flex: 1 1 0; min-height: 96px; }
+    #map-wide.on .mi-years { flex: 0 1 auto; min-height: 0; max-height: none; }
+    #map-wide.on .mi-years table { font-size: 12px; letter-spacing: -0.2px; }
+    #map-wide.on .mi-years th, #map-wide.on .mi-years td { padding: 3px 7px; white-space: nowrap; }
+    #map-wide.on .mi-years td:first-child { white-space: nowrap; }
+    #map-wide.on .mi-law { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 }
 /* 선명한 화면: 어두운 바탕에 밝은 글자. 지도·로고·지도 색 견본은 원래 색 그대로 */
 html[data-contrast="high"] { filter: invert(1) hue-rotate(180deg); background: #fff; }
@@ -1202,22 +1218,14 @@ html[data-contrast="high"] video { filter: invert(1) hue-rotate(180deg); }
     <!-- 지도 안내(넓은 왼쪽 칸)와 최우선변제 지도 범례(오른쪽 좁은 칸)를 한 줄에 나란히 -->
     <div class="map-top">
         <div id="map-side" class="map-side">
-            <div class="map-side-head"><span class="map-side-title">지도 안내</span><span id="mi-place" class="mi-place"></span></div>
+            <div class="map-side-head"><span id="map-head" class="map-side-title">최우선변제 지도</span></div>
             <div id="map-info" class="map-info">
-                <div class="mi-tiles">
-                    <div class="mi-tile"><span class="mi-k">지역 분류</span><b id="mi-class">-</b></div>
-                    <div class="mi-tile dep-tile"><span class="mi-k" id="mi-dep-label">소액임차인 보증금 범위</span><b id="mi-dep">-</b><span id="mi-judge" class="mi-judge"></span></div>
-                    <div class="mi-tile"><span class="mi-k">최우선변제</span><b id="mi-amt">-</b></div>
-                    <div class="mi-tile scope-tile" id="mi-scope-tile" hidden><span class="mi-k">상가법 적용 범위 (계약일 기준)</span><b id="mi-scope">-</b><span id="mi-scope-judge" class="mi-judge"></span></div>
-                </div>
-                <div id="mi-note" class="mi-note"></div>
                 <div class="mi-body">
-                    <section class="mi-sec"><h3 class="mi-h">적용되는 보호 <small id="mi-law-sub"></small><small class="mi-hover-hint">칸에 마우스를 올리면 조문 전문</small></h3><div id="mi-law" class="mi-law"></div></section>
-                    <section class="mi-sec"><h3 class="mi-h">이 곳의 연도별 금액 <small>기준 기간 강조</small></h3><div id="mi-years" class="mi-years"><p class="mi-empty">지도를 누르면 그 곳의 기간별 금액이 나와요.</p></div></section>
+                    <section class="mi-sec mi-sec-years"><h3 class="mi-h"><span class="mi-h-t">이 곳의 연도별 금액 <small>입력한 기간 강조 · 초록은 범위 안, 빨강은 범위 밖</small></span><span id="mi-place" class="mi-place"></span></h3><div id="mi-years" class="mi-years"><p class="mi-empty">주소를 넣거나 지도를 누르면 그 곳의 기간별 금액이 나와요.</p></div><div id="mi-note" class="mi-note"></div></section>
+                    <section class="mi-sec mi-sec-law"><h3 class="mi-h">적용되는 보호 <small id="mi-law-sub"></small></h3><div id="mi-law" class="mi-law"></div></section>
                 </div>
             </div>
             <div class="map-legend-row">
-                <span id="map-head">최우선변제 지도</span>
                 <div id="map-legend" class="map-legend"></div>
             </div>
         </div>
@@ -2838,21 +2846,12 @@ const MapView = (() => {
 
     // 위 한 줄은 누른 곳에 따라 바뀌고, 아래 세 줄은 칸이 고정이라 줄이 흔들리지 않아요
     let lastInfo = null; // 마지막으로 누른 곳 { row, name, law, region }
-    function setMapInfo(place, cls, depLabel, dep, amt, note, judge) {
+    function setMapInfo(place, note) {
         const $ = id => document.getElementById(id);
         if (!$('mi-place')) return;
         $('mi-place').textContent = place || '';
-        $('mi-class').textContent = cls || '-';
-        $('mi-dep-label').textContent = depLabel || '소액임차인 보증금 범위';
-        $('mi-dep').textContent = dep || '-';
-        $('mi-amt').textContent = amt || '-';
         $('mi-note').textContent = note || '';
-        const j = $('mi-judge'), box = $('map-info');
-        box.classList.remove('is-in', 'is-out');
-        j.className = 'mi-judge';
-        j.textContent = '';
-        if (judge) { j.classList.add(judge.inRange ? 'in' : 'out'); j.textContent = judge.text; box.classList.add(judge.inRange ? 'is-in' : 'is-out'); }
-        fitLine($('mi-place'), 14, 10);
+        fitLine($('mi-place'), 13, 10);
     }
     const inputNums = () => {
         const v = id => (document.getElementById(id) ? document.getElementById(id).value.replace(/,/g, '').trim() : '');
@@ -2902,8 +2901,7 @@ const MapView = (() => {
     let tierLaw = '주택';
     function tier(title, cond, state, body, arts) {
         const badge = state === 'in' ? '<em class="st in">적용</em>' : state === 'out' ? '<em class="st out">해당 안 됨</em>' : '';
-        const attrs = arts && arts.length ? ` data-law="${tierLaw}" data-title="${escapeHtml(title)}" data-arts="${arts.join(',')}" tabindex="0"` : '';
-        return `<div class="mi-tier ${state || ''}"${attrs}><div class="mi-tier-h">${badge}<span class="t">${title}</span><span class="c">${cond}</span></div>${body}</div>`;
+        return `<div class="mi-tier ${state || ''}"><div class="mi-tier-h">${badge}<span class="t">${title}</span><span class="c">${cond}</span></div>${body}</div>`;
     }
     function lawHtml(row, law, region) {
         const { deposit, rent } = inputNums();
@@ -2936,137 +2934,30 @@ const MapView = (() => {
         const lw = (info && info.law) || (radio && radio.value === 'com' ? '상가' : '주택');
         sub.textContent = lw === '상가' ? '상가건물 임대차보호법' : '주택임대차보호법';
         box.innerHTML = info ? lawHtml(info.row, lw, info.region) : '<p class="mi-empty">주소를 넣거나 지도를 누르면 그 곳 금액으로 어느 보호가 적용되는지 보여 드려요.</p>';
-        const tile = document.getElementById('mi-scope-tile');
-        if (tile) {
-            const sc = lw === '상가' && info && info.region ? scopeRowFor(info.region).row : null;
-            tile.hidden = !(sc && sc.scope_limit);
-            const sj = document.getElementById('mi-scope-judge');
-            sj.className = 'mi-judge'; sj.textContent = '';
-            if (sc && sc.scope_limit) {
-                document.getElementById('mi-scope').textContent = `${sc.scope_limit.toLocaleString()}만 원 이하`;
-                const { deposit, rent } = inputNums();
-                const base = deposit + rent * 100;
-                if (base > 0) { const ok = base <= sc.scope_limit; sj.classList.add(ok ? 'in' : 'out'); sj.textContent = ok ? '✓ 범위 안' : '✕ 범위 밖'; }
-            }
-        }
     }
-    // ---- 적용되는 보호 칸에 마우스를 올리거나 칸을 고르면(키보드) 그 칸 조문의 전문을 보여 줘요 ----
-    // 글은 법제처(국가법령정보센터)에서 그때그때 현행 조문을 받아 와요(/api/law-article). 못 받으면 법제처 링크만 보여요.
-    const LAW_FULL = { 주택: '주택임대차보호법', 상가: '상가건물임대차보호법' };
-    const lawCache = new Map();
-    let popEl = null, popFor = null, popHide = null;
-    const artLabel = k => { const [n, b] = k.split('-'); return `제${n}조${b ? '의' + b : ''}`; };
-    const lawLink = (law, k) => `https://www.law.go.kr/법령/${encodeURIComponent(law)}/${encodeURIComponent(artLabel(k))}`;
-    function loadArticles(law, keys) {
-        const key = law + '|' + keys.join(',');
-        if (!lawCache.has(key)) {
-            const p = fetch(`/api/law-article?law=${encodeURIComponent(law)}&a=${encodeURIComponent(keys.join(','))}`)
-                .then(r => r.ok ? r.json() : null).catch(() => null)
-                .then(j => { if (!j || !j.ok) lawCache.delete(key); return j; });
-            lawCache.set(key, p);
-        }
-        return lawCache.get(key);
-    }
-    function popBox() {
-        if (popEl) return popEl;
-        popEl = document.createElement('div');
-        popEl.id = 'law-pop';
-        popEl.setAttribute('role', 'dialog');
-        popEl.addEventListener('mouseenter', () => clearTimeout(popHide));
-        popEl.addEventListener('mouseleave', () => hidePop(200));
-        document.body.appendChild(popEl);
-        return popEl;
-    }
-    // 칸의 오른쪽(지도 위)에, 자리가 없으면 왼쪽에, 그래도 없으면 칸 아래에 띄워요
-    function placePop(el) {
-        const r = el.getBoundingClientRect(), p = popBox();
-        const w = p.offsetWidth, h = p.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-        let left = r.right + 10, top = r.top;
-        if (left + w > vw - 8) left = r.left - w - 10;
-        if (left < 8) {
-            left = Math.max(8, Math.min(vw - w - 8, r.left));
-            top = (r.bottom + 6 + h < vh - 8) ? r.bottom + 6 : r.top - h - 6;
-        }
-        top = Math.max(8, Math.min(top, vh - h - 8));
-        p.style.left = Math.round(left) + 'px';
-        p.style.top = Math.round(top) + 'px';
-    }
-    function popHtml(law, title, keys, j) {
-        const head = `<p class="lp-h">${escapeHtml(title)} · ${law} 조문 전문</p>`;
-        if (j === undefined) return head + `<p class="lp-sub">법제처에서 현행 조문을 불러오는 중이에요…</p>`;
-        const arts = (j && j.articles) || {};
-        const enf = j && j.meta && j.meta.enforced ? j.meta.enforced.replace(/-/g, '.') : '';
-        const missing = keys.filter(k => !arts[k]);
-        const body = keys.map(k => {
-            const a = arts[k];
-            const t = a ? `${a.label}${a.title ? '(' + escapeHtml(a.title) + ')' : ''}` : artLabel(k);
-            const link = `<a href="${lawLink(law, k)}" target="_blank" rel="noopener">법제처에서 보기</a>`;
-            return `<div class="lp-art"><h4><span>${t}</span>${link}</h4>${a ? `<p class="lp-text">${escapeHtml(a.text)}</p>` : ''}</div>`;
-        }).join('');
-        const note = !j || !j.ok ? '<p class="lp-note">지금은 법제처에서 조문을 받아 오지 못했어요. 조문 옆 링크에서 원문을 볼 수 있어요.</p>'
-            : missing.length ? `<p class="lp-note">${missing.map(artLabel).join(', ')}는 받아 오지 못했어요. 링크에서 원문을 볼 수 있어요.</p>` : '';
-        const src = j && j.ok ? `<div class="lp-src">출처: 법제처 국가법령정보센터 현행 ${law}${enf ? ` (시행 ${enf})` : ''}. 받아 온 글을 그대로 보여 드려요.</div>` : '';
-        return head + note + body + src;
-    }
-    function showPop(el) {
-        clearTimeout(popHide);
-        const law = LAW_FULL[el.dataset.law] || LAW_FULL['주택'];
-        const keys = el.dataset.arts.split(',').filter(Boolean);
-        const title = el.dataset.title || '';
-        const p = popBox();
-        popFor = el;
-        p.innerHTML = popHtml(law, title, keys, undefined);
-        p.classList.add('on');
-        p.scrollTop = 0;
-        placePop(el);
-        loadArticles(law, keys).then(j => {
-            if (popFor !== el) return;
-            p.innerHTML = popHtml(law, title, keys, j || null);
-            placePop(el);
-        });
-    }
-    function hidePop(delay) {
-        clearTimeout(popHide);
-        popHide = setTimeout(() => { if (popEl) popEl.classList.remove('on'); popFor = null; }, delay || 0);
-    }
-    (function wirePop() {
-        const box = document.getElementById('mi-law');
-        if (!box) return;
-        box.addEventListener('mouseover', e => {
-            const t = e.target.closest('.mi-tier[data-arts]');
-            if (t && t !== popFor) showPop(t); else if (t) clearTimeout(popHide);
-        });
-        box.addEventListener('mouseout', e => {
-            const t = e.target.closest('.mi-tier[data-arts]');
-            if (t && !t.contains(e.relatedTarget) && !(popEl && popEl.contains(e.relatedTarget))) hidePop(250);
-        });
-        box.addEventListener('focusin', e => { const t = e.target.closest('.mi-tier[data-arts]'); if (t) showPop(t); });
-        box.addEventListener('focusout', e => { if (!(popEl && popEl.contains(e.relatedTarget))) hidePop(150); });
-        box.addEventListener('scroll', () => { if (popFor) placePop(popFor); });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') hidePop(0); });
-        window.addEventListener('resize', () => hidePop(0));
-    })();
     // 이 곳의 기간별(연도별) 금액 전체
-    function yearsHtml(region, law, curRow) {
+    function yearsHtml(region, law, curRow, judge) {
         const starts = [...new Set(priorityData.filter(r => r.law === law).map(r => r.start))].sort().reverse();
         const dep = law === '상가' ? '환산보증금' : '보증금';
-        const fmt = d => d ? d.replace(/-/g, '.') : '';
+        const fmt = d => d ? d.slice(2).replace(/-/g, '.') : '';
         const lines = starts.map(st => {
             const res = findPriorityRow(priorityData, law, st, region);
             const r = res.row;
             if (!r) return '';
             const cur = curRow && r.start === curRow.start;
+            const cls = cur ? ` class="cur${judge ? (judge.inRange ? ' in' : ' out') : ''}"` : '';
             const period = `${fmt(r.start)} ~ ${r.end ? fmt(r.end) : '현재'}`;
-            if (r.inquiry) return `<tr${cur ? ' class="cur"' : ''}><td>${period}</td><td colspan="3">해당 지자체 문의</td></tr>`;
-            return `<tr${cur ? ' class="cur"' : ''}><td>${period}</td><td>${escapeHtml(r.class)}</td><td class="num">${r.max_deposit.toLocaleString()}만 이하</td><td class="num">${r.priority_amt.toLocaleString()}만</td></tr>`;
+            if (r.inquiry) return `<tr${cls}><td>${period}</td><td colspan="3">지자체 문의</td></tr>`;
+            const mark = cur && judge ? `<span class="mi-judge ${judge.inRange ? 'in' : 'out'}">${judge.inRange ? '✓ 범위 안' : '✕ 범위 밖'}</span>` : '';
+            return `<tr${cls}><td>${period}</td><td>${escapeHtml(r.class)}</td><td class="num">${mark}${r.max_deposit.toLocaleString()}만 원 이하</td><td class="num">최대 ${r.priority_amt.toLocaleString()}만 원</td></tr>`;
         }).join('');
-        return `<table><thead><tr><th>적용 기간</th><th>지역 분류</th><th class="num">${dep} 범위</th><th class="num">최우선변제</th></tr></thead><tbody>${lines}</tbody></table>`;
+        return `<table><thead><tr><th>적용 기간</th><th>지역 분류</th><th class="num">${dep} 범위</th><th class="num">최우선변제금</th></tr></thead><tbody>${lines}</tbody></table>`;
     }
     function setYears(info) {
         const box = document.getElementById('mi-years');
         if (!box) return;
         const can = !!(info && info.region && priorityData);
-        box.innerHTML = can ? yearsHtml(info.region, info.law, info.row) : '<p class="mi-empty">지도를 누르면 그 곳의 기간별 금액이 나와요.</p>';
+        box.innerHTML = can ? yearsHtml(info.region, info.law, info.row, info.row ? judgeInput(info.row, info.law) : null) : '<p class="mi-empty">주소를 넣거나 지도를 누르면 그 곳의 기간별 금액이 나와요.</p>';
         const cur = box.querySelector('tr.cur');
         if (cur) box.scrollTop = Math.max(0, cur.offsetTop - 28);
     }
@@ -3074,9 +2965,7 @@ const MapView = (() => {
         lastInfo = { row, name, law: law || (row && row.law), region, auto: !!auto };
         if (!row) { setMapInfo(name || ''); setYears(lastInfo); setLaw(lastInfo); return; }
         const lw = law || row.law;
-        const dep = lw === '상가' ? '환산보증금' : '보증금';
-        if (row.inquiry) setMapInfo(`${name} (${lw})`, '해당 지자체 문의', `소액임차인 ${dep} 범위`, '-', '-', '개발지역이라 동 일부만 해당될 수 있어요');
-        else setMapInfo(`${name} (${lw})`, row.class, `소액임차인 ${dep} 범위`, `${row.max_deposit.toLocaleString()}만 원 이하`, `최대 ${row.priority_amt.toLocaleString()}만 원`, '', judgeInput(row, lw));
+        setMapInfo(`${name} (${lw})`, row.inquiry ? '개발지역이라 동 일부만 해당될 수 있어요. 금액은 해당 지자체에 문의해 주세요.' : '');
         setYears(lastInfo);
         setLaw(lastInfo);
     }
@@ -3158,15 +3047,22 @@ const MapView = (() => {
         showAuto(basis);
     }
 
+    // 범례 이름은 짧게 (전체 이름은 마우스를 올리면 보여요)
+    function lgShort(c) {
+        c = String(c || '');
+        if (/^과밀억제권역/.test(c)) return '과밀억제권역';
+        if (/^그 밖의 지역/.test(c)) return '그 밖';
+        return c;
+    }
     function renderLegend(T, mode, law) {
         const el = document.getElementById('map-legend');
         const dep = law === '상가' ? '환산보증금' : '보증금';
         const items = [`<span class="lg-law">${law} · ${dep} 기준</span>`].concat(T.amts.map((a, i) => {
             const r = T.label[a];
-            return `<span class="lg-item" title="${escapeHtml(r.class)}: ${dep} ${r.max_deposit.toLocaleString()}만 원 이하 → 최대 ${a.toLocaleString()}만 원"><i style="background:${colorOf(law, i)}"></i><b>${escapeHtml(r.class)}</b></span>`;
+            return `<span class="lg-item" title="${escapeHtml(r.class)}: ${dep} ${r.max_deposit.toLocaleString()}만 원 이하 → 최대 ${a.toLocaleString()}만 원"><i style="background:${colorOf(law, i)}"></i><b>${escapeHtml(lgShort(r.class))}</b></span>`;
         }));
-        if (T.rows.some(r => r.inquiry)) items.push(`<span class="lg-item"><i style="background:${INQ_COLOR}"></i>해당 지자체 문의</span>`);
-        if (mode !== 'dong') items.push(`<span class="lg-item"><i class="lg-dash"></i>동마다 다름 (확대)</span>`);
+        // 금액이 지자체 문의인 곳과 동마다 다른 곳(점선)은 한 칸으로 묶어요
+        if (T.rows.some(r => r.inquiry) || mode !== 'dong') items.push(`<span class="lg-item" title="개발지역 등 금액을 해당 지자체에 문의해야 하는 곳, 동마다 다른 곳(점선, 지도를 확대하면 동 단위로 보여요)"><i class="lg-inq"></i><b>지자체 문의</b></span>`);
         el.innerHTML = items.join('');
         fitMapTexts();
     }

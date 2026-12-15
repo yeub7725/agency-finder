@@ -721,7 +721,44 @@ input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weigh
 .mi-years td { padding: 3px 6px; border-bottom: 1px solid #eef0f4; color: var(--ci-gray); white-space: nowrap; }
 .mi-years td.num { text-align: right; }
 .mi-years tr.cur td { background: #e5efff; color: var(--ci-navy); font-weight: 700; }
-    </style>
+    
+/* ---- 2026-12-15 3차 ---- */
+/* 1 머리줄: 로고와 팀 이름을 키워 빈 곳을 줄여요 */
+.header-inner { padding-top: 10px; padding-bottom: 12px; }
+.identity { gap: 14px; align-self: center; padding-bottom: 0; }
+.home-logo img { width: 60px; height: 60px; }
+.identity-text { line-height: 1.2; }
+.identity-company { font-size: 14.5px; font-weight: 600; }
+h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weight: 800; letter-spacing: -0.6px; line-height: 1.25; }
+/* 2 왼쪽 목록: 한 단계 더 */
+#sidebar-search.fit-4 .section-title { font-size: 13.5px; margin: 5px 0 3px; }
+#sidebar-search.fit-4 .info-box { padding: 2px 10px; margin-bottom: 3px; }
+#sidebar-search.fit-4 .contact-item { padding: 0; line-height: 1.2; }
+#sidebar-search.fit-4 .phone-text { font-size: 20px; }
+#sidebar-search.fit-4 .office-name { font-size: 14.5px; }
+#sidebar-search.fit-4 .addr-text { font-size: 11.5px; margin-top: 2px; padding-top: 2px; }
+#sidebar-search.fit-4 #result-area { padding-bottom: 4px; }
+/* 3 의사표시 기간: 오늘 표시를 눈에 띄게 */
+.today-elapsed { position: absolute; left: 0; top: -2px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(0,144,201,0.55), var(--ci-navy)); z-index: 2; pointer-events: none; }
+.today-marker { top: -9px; width: 3px; height: 20px; margin-left: -1.5px; border-radius: 2px; background: #d93a2f; z-index: 12; }
+.today-marker::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); border-radius: 50%; background: #d93a2f; border: 2px solid #fff; box-shadow: 0 0 0 1px #d93a2f; }
+.today-tag { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); background: #d93a2f; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 10px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.18); font-variant-numeric: tabular-nums; }
+.today-tag.below { bottom: auto; top: calc(100% + 3px); }
+.today-tag.to-right { left: -2px; transform: none; }
+.today-tag.to-left { left: auto; right: -2px; transform: none; }
+/* 4 지도 안내(넓은 칸)와 범례(좁은 칸) 자리 바꿈 */
+#map-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr); column-gap: 20px; align-items: center; }
+#map-info .mi-row { min-width: 0; }
+#map-info .mi-row.dep-row { margin: 0; padding: 0 6px; }
+#map-info .mi-note, #map-info .mi-more, #map-info .mi-years { grid-column: 1 / -1; }
+#map-info .mi-more { justify-self: start; }
+.mi-years { max-height: 200px; }
+.map-legend-card .map-legend { flex-wrap: wrap; white-space: normal; overflow: visible; gap: 6px; }
+.map-legend-card .lg-law { flex-basis: 100%; }
+@container (max-width: 760px) {
+    #map-info { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -989,14 +1026,8 @@ input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weigh
     </div>
 </div>
 <div id="map-wide" class="map-wide">
-    <!-- 지도 설명 칸과 지도 안내 칸을 한 줄에 나란히: 위아래 높이가 같아요 -->
+    <!-- 지도 안내(넓은 왼쪽 칸)와 최우선변제 지도 범례(오른쪽 좁은 칸)를 한 줄에 나란히 -->
     <div class="map-top">
-        <div class="map-legend-card">
-            <div class="map-toolbar">
-                <span id="map-head">최우선변제 지도</span>
-            </div>
-            <div id="map-legend" class="map-legend"></div>
-        </div>
         <div id="map-side" class="map-side">
             <div class="map-side-head"><span class="map-side-title">지도 안내</span><span id="mi-place" class="mi-place"></span></div>
             <div id="map-info" class="map-info">
@@ -1007,6 +1038,12 @@ input#keyword::placeholder, .fld input::placeholder { color: #8a96ab; font-weigh
                 <button type="button" id="mi-more" class="mi-more" aria-expanded="false" aria-controls="mi-years">연도별 금액 더보기</button>
                 <div id="mi-years" class="mi-years"></div>
             </div>
+        </div>
+        <div class="map-legend-card">
+            <div class="map-toolbar">
+                <span id="map-head">최우선변제 지도</span>
+            </div>
+            <div id="map-legend" class="map-legend"></div>
         </div>
     </div>
     <div id="kmap"></div>
@@ -1518,9 +1555,24 @@ function renderAdvancedTimeline(startDate) {
                 let todayTime = today.getTime();
                 if (todayTime >= periodStart.getTime() && todayTime <= periodEnd.getTime()) {
                     let progressPercent = ((todayTime - periodStart.getTime()) / totalMs) * 100;
+                    // 지나온 구간은 굵은 막대로, 오늘은 빨간 세로선·점과 '오늘 날짜' 표로 보여요
+                    let elapsed = document.createElement('div');
+                    elapsed.className = 'today-elapsed';
+                    elapsed.style.width = `${progressPercent}%`;
+                    segment.appendChild(elapsed);
                     let todayMarker = document.createElement('div');
                     todayMarker.className = 'today-marker';
                     todayMarker.style.left = `${progressPercent}%`;
+                    let tTag = document.createElement('span');
+                    tTag.className = 'today-tag';
+                    const t2 = n => String(n).padStart(2, '0');
+                    tTag.textContent = `오늘 ${String(today.getFullYear()).slice(2)}.${t2(today.getMonth() + 1)}.${t2(today.getDate())}`;
+                    // 의사표시 기간 표시(위쪽 글)와 겹치면 아래로, 양 끝에서는 안쪽으로 붙여요
+                    const nearNotice = progressPercent > leftPct - 9 && progressPercent < leftPct + widthPct + 9;
+                    if (nearNotice) tTag.classList.add('below');
+                    if (progressPercent < 8) tTag.classList.add('to-right');
+                    else if (progressPercent > 92) tTag.classList.add('to-left');
+                    todayMarker.appendChild(tTag);
                     segment.appendChild(todayMarker);
                 }
 
@@ -1890,28 +1942,44 @@ function fitMapTexts() {
     fitLine(document.getElementById('map-head'), 14, 11);
     fitLine(document.getElementById('mi-place'), 13, 9);
     fitLine(document.getElementById('map-credit'), 12, 8);
-    fitLine(document.getElementById('map-legend'), 13, 9.5);
 }
 // 왼쪽 목록(관할기관 안내 + 고정 안내): 스크롤 없이 한 화면에 들어가게 간격 → 글자 순서로 단계별로 줄여요
 function fitSidebar() {
     const bar = document.getElementById('sidebar-search');
-    if (!bar || !bar.clientHeight) return;
-    bar.classList.remove('fit-1', 'fit-2', 'fit-3');
-    for (const c of ['fit-1', 'fit-2', 'fit-3']) {
-        if (bar.scrollHeight <= bar.clientHeight + 1) break;
+    const area = document.getElementById('result-area');
+    if (!bar || !area || !bar.clientHeight) return;
+    const over = () => bar.scrollHeight > bar.clientHeight + 1;
+    bar.classList.remove('fit-1', 'fit-2', 'fit-3', 'fit-4');
+    area.style.zoom = '';
+    for (const c of ['fit-1', 'fit-2', 'fit-3', 'fit-4']) {
+        if (!over()) break;
         bar.classList.add(c);
+    }
+    // 그래도 넘치면 목록 전체를 같은 비율로 살짝 줄여요(글은 하나도 빼지 않아요)
+    if (over() && 'zoom' in area.style) {
+        let z = Math.max(0.7, Math.floor(bar.clientHeight / bar.scrollHeight * 1000) / 1000);
+        area.style.zoom = z;
+        while (over() && z > 0.7) { z = Math.round((z - 0.01) * 1000) / 1000; area.style.zoom = z; }
     }
 }
 (function () {
-    const run = () => requestAnimationFrame(fitSidebar);
+    let queued = false;
+    const run = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fitSidebar(); }); };
+    const later = () => { run(); setTimeout(run, 450); setTimeout(run, 1200); };
     const watch = () => {
         const ol = document.getElementById('office-list'), sub = document.getElementById('sub-info-area');
-        if (ol) new MutationObserver(run).observe(ol, { childList: true, subtree: true });
-        if (sub) new MutationObserver(run).observe(sub, { attributes: true, attributeFilter: ['style'] });
-        run();
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+        if (ol) new MutationObserver(later).observe(ol, { childList: true, subtree: true });
+        if (sub) {
+            new MutationObserver(later).observe(sub, { attributes: true, attributeFilter: ['style', 'class'] });
+            sub.addEventListener('animationend', run);
+        }
+        const bar = document.getElementById('sidebar-search');
+        if (bar && window.ResizeObserver) new ResizeObserver(run).observe(bar);
+        later();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+    window.addEventListener('load', later);
     window.addEventListener('resize', run);
 })();
 window.addEventListener('resize', function() { fitTitle(); fitMapTexts(); });

@@ -71,43 +71,36 @@ function schemaProps(tool) { return Object.keys(((tool && tool.inputSchema) || {
 
 async function fetchArticles(law, arts, opts = {}) {
     const c = await lawMcp.getClient(Object.assign({ timeoutMs: 8000 }, opts));
-    const tools = c.toolList || [];
-    const byName = re => tools.find(t => re.test(t.name));
-    const lawTool = byName(/^(get_law|get_law_text|get_law_detail|law_detail|get_law_article|get_article)$/i) || byName(/get.*law|law.*(detail|text|body)/i);
+    const tool = c.tool('get_article');
+    if (!tool) throw new Error('get_article 도구 없음');
     const result = {};
-    if (!lawTool) throw new Error('조문 도구를 찾지 못함');
-    const props = schemaProps(lawTool);
-    const lawKey = props.find(p => /law.?name|법령명|name|query|law$/i.test(p)) || props[0];
-    const artKey = props.find(p => /article|jo|조문|조$/i.test(p) && p !== lawKey);
     let meta = {};
-    const takeNodes = (text) => {
+    const raws = [];
+    for (const a of arts) {
+        const args = { law_name: law, no: a.no };
+        if (a.br) args.branch = a.br;
+        let text = '';
+        try { text = await c.call(tool.name, args); } catch (e) { if (opts.log) opts.log(e.message); continue; }
+        if (opts.raw) raws.push(text.slice(0, 3000));
         const j = tryJson(text);
-        if (!j) return [];
-        meta = {
-            enforced: ymd(field(j, ['시행일자', 'enforcement_date', 'effective_date'])) || meta.enforced || '',
-            promulgated: ymd(field(j, ['공포일자', 'promulgation_date'])) || meta.promulgated || '',
-            number: field(j, ['공포번호', 'promulgation_no']) || meta.number || ''
-        };
-        return articleNodes(j);
-    };
-    const keep = (n) => {
-        const no = parseInt(field(n, ['조문번호', 'article_no', 'articleNo', 'jo']), 10);
-        const br = parseInt(field(n, ['조문가지번호', '가지번호', 'branch']) || '0', 10) || 0;
-        const isArt = !field(n, ['조문여부']) || field(n, ['조문여부']) === '조문';
-        const a = arts.find(x => x.no === no && x.br === br);
-        if (!a || !isArt || result[a.key]) return;
-        const text = nodeText(n);
-        if (text) result[a.key] = { label: a.label, title: field(n, ['조문제목', 'title']), text: text.slice(0, 6000) };
-    };
-    if (artKey) {
-        for (const a of arts) {
-            const args = { [lawKey]: law, [artKey]: artKey && /jo|번호|no/i.test(artKey) ? (a.br ? `${a.no}의${a.br}` : String(a.no)) : a.label };
-            try { takeNodes(await c.call(lawTool.name, args)).forEach(keep); } catch (e) { if (opts.log) opts.log(e.message); }
+        let body = '', title = '';
+        if (j && typeof j === 'object') {
+            meta = {
+                enforced: ymd(field(j, ['시행일자', 'enforcement_date', 'effective_date', 'ef_yd'])) || meta.enforced || '',
+                promulgated: ymd(field(j, ['공포일자', 'promulgation_date'])) || meta.promulgated || '',
+                number: field(j, ['공포번호', 'promulgation_no']) || meta.number || ''
+            };
+            title = field(j, ['조문제목', 'title']);
+            const nodes = articleNodes(j);
+            body = nodes.length ? nodeText(nodes[0]) : plain(field(j, ['조문내용', '본문', 'content', 'text']));
+        } else {
+            body = plain(text);
+            const m = body.match(/시행\s*(\d{4})\s*[.\-]\s*(\d{1,2})\s*[.\-]\s*(\d{1,2})/);
+            if (m && !meta.enforced) meta.enforced = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
         }
-    } else {
-        takeNodes(await c.call(lawTool.name, { [lawKey]: law })).forEach(keep);
+        if (body) result[a.key] = { label: a.label, title, text: body.slice(0, 6000) };
     }
-    return { tool: lawTool.name, meta, articles: result };
+    return opts.raw ? { tool: tool.name, meta, articles: result, raw: raws } : { tool: tool.name, meta, articles: result };
 }
 
 async function handler(req, res) {
@@ -126,10 +119,10 @@ async function handler(req, res) {
         if (!arts.length) { res.status(400).send(JSON.stringify({ ok: false, reason: 'a' })); return; }
         const key = law + '|' + arts.map(a => a.key).join(',');
         const hit = memo.get(key);
-        let data = hit && Date.now() - hit.at < DAY ? hit.data : null;
+        let data = !q.raw && hit && Date.now() - hit.at < DAY ? hit.data : null;
         if (!data) {
-            data = await fetchArticles(law, arts, { log: m => console.error(m) });
-            if (Object.keys(data.articles).length) memo.set(key, { at: Date.now(), data });
+            data = await fetchArticles(law, arts, { log: m => console.error(m), raw: !!q.raw });
+            if (Object.keys(data.articles).length && !q.raw) memo.set(key, { at: Date.now(), data });
         }
         const found = Object.keys(data.articles).length;
         res.setHeader('Cache-Control', found ? 'public, s-maxage=86400, stale-while-revalidate=604800' : 'no-store');

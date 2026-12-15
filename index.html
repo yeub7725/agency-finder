@@ -4,6 +4,7 @@
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>try { if (localStorage.getItem('contrast') === 'high') document.documentElement.setAttribute('data-contrast', 'high'); } catch (e) {}</script>
     <title>사업운영2부 분쟁조정지원팀</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-gov-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -849,7 +850,7 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
 .rp-fit-2 .mi-tile { padding: 5px 9px; }
 .rp-fit-2 .mi-tile b { font-size: 14px; }
 .rp-fit-2 .mi-tier { padding: 6px 9px; }
-.rp-fit-3 #right-pane, #right-pane.rp-fit-3 { padding: 12px 16px 10px 20px; }
+#right-pane.rp-fit-3 { padding: 12px 16px 10px 24px; }
 .rp-fit-3 #top-row { row-gap: 10px; }
 .rp-fit-3 .contract-settings { margin-bottom: 12px; font-size: 12.5px; }
 .rp-fit-3 #notice-detail-info { margin-top: 16px; font-size: 12px; }
@@ -876,6 +877,40 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
 #law-pop .lp-text { white-space: pre-wrap; word-break: keep-all; margin: 0; }
 #law-pop .lp-note { font-size: 12px; color: #b45309; margin: 4px 0 6px; }
 #law-pop .lp-src { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; font-size: 11.5px; color: var(--text-sub); }
+
+/* ---- 2026-12-15 6차: 입력줄을 가장 긴 주소(전남광주통합특별시 나주시 중야1길 37, 101동 1001호)에 맞춰 줄이고, 오른쪽 위에 유틸리티 ---- */
+@media (min-width: 761px) {
+    .search-row { flex: none; grid-template-columns: 404px 124px 106px 106px 124px; gap: 10px; }
+}
+.fld .date-group { padding: 0 6px; gap: 1px; }
+.fld-money .price-input-wrap { padding: 0 8px; gap: 4px; }
+.fld-money .price-input-wrap input { font-size: 15px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.utility { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; margin: 0 0 0 auto; padding: 0 0 0 20px; list-style: none; flex: none; align-self: center; }
+.utility li { display: flex; align-items: center; }
+.utility li + li::before { content: ""; display: inline-block; flex: none; width: 1px; height: 12px; margin: 0 12px; background: var(--border); }
+.utility a, .utility button { font: inherit; font-size: 15px; color: var(--text-sub); background: none; border: 0; padding: 8px 0; cursor: pointer; text-decoration: none; min-height: 44px; white-space: nowrap; display: inline-flex; align-items: center; }
+.utility a:hover, .utility button:hover { color: var(--ci-gray); text-decoration: underline; }
+.utility a.util-home { flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; line-height: 1.3; }
+.util-path { font-size: 12px; color: var(--text-sub); letter-spacing: -0.02em; }
+.utility a.util-home:hover { text-decoration: none; }
+.utility a.util-home:hover .util-main { text-decoration: underline; }
+/* 한 줄에 다 안 들어가는 화면: 유틸리티를 머리줄 맨 위 오른쪽 한 줄로 */
+@media (max-width: 1899px) {
+    .header-inner { flex-wrap: wrap; }
+    .utility { order: -1; flex-basis: 100%; padding: 0; margin: -6px 0 2px; }
+    .utility a, .utility button { min-height: 28px; padding: 2px 0; font-size: 14px; }
+    .utility a.util-home { flex-direction: row; align-items: baseline; gap: 6px; }
+}
+/* 선명한 화면: 어두운 바탕에 밝은 글자. 지도·로고·지도 색 견본은 원래 색 그대로 */
+html[data-contrast="high"] { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html[data-contrast="high"] img,
+html[data-contrast="high"] #kmap,
+html[data-contrast="high"] .map-legend i,
+html[data-contrast="high"] iframe,
+html[data-contrast="high"] embed,
+html[data-contrast="high"] object,
+html[data-contrast="high"] video { filter: invert(1) hue-rotate(180deg); }
 </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -935,6 +970,16 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
                 </div>
             </div>
         </div>
+
+        <!-- 유틸리티: 시장관리팀 사이트 오른쪽 위와 같은 모양 -->
+        <ul class="utility" aria-label="유틸리티 메뉴">
+            <li><a class="util-home" href="https://adrhome.reb.or.kr/adrhome/reb/main" target="_blank" rel="noopener">
+                <span class="util-main">홈페이지<span class="sr-only">(새 창)</span></span>
+                <span class="util-path">한국부동산원 · LH 임대차분쟁조정위원회</span>
+            </a></li>
+            <li><a href="https://rebp-pjtc.vercel.app" target="_blank" rel="noopener">시장관리팀<span class="sr-only">(새 창)</span></a></li>
+            <li><button type="button" class="js-contrast" aria-pressed="false">선명한 화면</button></li>
+        </ul>
     </div>
 </header>
 <main class="main-wrapper" id="main">
@@ -2110,6 +2155,19 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // 지도 안내 칸(계산기 아래)은 지도 탭이 보일 때만 보여요
+// 선명한 화면 / 기본 화면 (시장관리팀 사이트와 같은 단추)
+(function () {
+    const root = document.documentElement;
+    const btns = document.querySelectorAll('.js-contrast');
+    function setContrast(on) {
+        if (on) root.setAttribute('data-contrast', 'high'); else root.removeAttribute('data-contrast');
+        btns.forEach(b => { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '기본 화면' : '선명한 화면'; });
+        try { localStorage.setItem('contrast', on ? 'high' : 'normal'); } catch (e) {}
+    }
+    setContrast(root.getAttribute('data-contrast') === 'high');
+    btns.forEach(b => b.addEventListener('click', () => setContrast(root.getAttribute('data-contrast') !== 'high')));
+})();
+
 // 오른쪽 출력 칸: 넓은 화면에서는 스크롤 없이 한 화면에 들어가게 간격 → 글자 순서로 줄이고, 지도 높이를 남은 높이에 맞춰요
 const RP_MIN_MAP = 300;
 let rpQueued = false;

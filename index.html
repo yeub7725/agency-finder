@@ -902,6 +902,14 @@ h1#site-title.identity-service { font-size: clamp(21px, 1.5vw, 28px); font-weigh
     .utility a, .utility button { min-height: 28px; padding: 2px 0; font-size: 14px; }
     .utility a.util-home { flex-direction: row; align-items: baseline; gap: 6px; }
 }
+/* 7차: 지도 안내 칸 세 개가 가운데 세로로 몰리던 문제(3차의 가운데 정렬이 남아 있었음) → 가로 한 줄로 */
+#map-info { align-items: stretch; justify-items: stretch; }
+#map-info .mi-tiles { width: 100%; }
+@container (min-width: 1180px) {
+    #map-wide.on .mi-tiles { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+    #map-wide.on .mi-years { overflow-x: hidden; }
+    #map-wide.on .mi-years table { table-layout: auto; width: 100%; }
+}
 /* 선명한 화면: 어두운 바탕에 밝은 글자. 지도·로고·지도 색 견본은 원래 색 그대로 */
 html[data-contrast="high"] { filter: invert(1) hue-rotate(180deg); background: #fff; }
 html[data-contrast="high"] img,

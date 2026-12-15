@@ -2124,7 +2124,8 @@ function fitSidebar() {
     const bar = document.getElementById('sidebar-search');
     const area = document.getElementById('result-area');
     if (!bar || !area || !bar.clientHeight) return;
-    const over = () => bar.scrollHeight > bar.clientHeight + 1;
+    // 목록 칸(#result-area)이 자기 안에서 스크롤될 때도 넘친 것으로 봐요(전에는 바깥 칸만 봐서 줄이기가 안 걸렸어요)
+    const over = () => bar.scrollHeight > bar.clientHeight + 1 || area.scrollHeight > area.clientHeight + 1;
     bar.classList.remove('fit-1', 'fit-2', 'fit-3', 'fit-4');
     area.style.zoom = '';
     for (const c of ['fit-1', 'fit-2', 'fit-3', 'fit-4']) {
@@ -2133,9 +2134,8 @@ function fitSidebar() {
     }
     // 그래도 넘치면 목록 전체를 같은 비율로 살짝 줄여요(글은 하나도 빼지 않아요)
     if (over() && 'zoom' in area.style) {
-        let z = Math.max(0.7, Math.floor(bar.clientHeight / bar.scrollHeight * 1000) / 1000);
-        area.style.zoom = z;
-        while (over() && z > 0.7) { z = Math.round((z - 0.01) * 1000) / 1000; area.style.zoom = z; }
+        let z = 1;
+        while (over() && z > 0.62) { z = Math.round((z - 0.01) * 1000) / 1000; area.style.zoom = z; }
     }
 }
 (function () {

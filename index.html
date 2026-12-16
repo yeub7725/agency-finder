@@ -976,7 +976,8 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
    1 주소칸이 왼쪽 기관 카드·오른쪽 지도 출력 칸 경계와 어긋났어요.
    이제 팀 이름 옆 같은 줄에서 오른쪽 출력 칸 왼쪽 끝에 맞춰 시작하고, 자리가 모자라면 1 주소칸만 줄어요. */
 @media (min-width: 1280px) {
-    .search-row { flex: 1 1 0; width: auto; min-width: 0; max-width: 904px; grid-template-columns: minmax(0, 404px) 124px 106px 106px 124px; }
+    .search-row { flex: 1 1 0; width: auto; min-width: 0; max-width: 904px; grid-template-columns: minmax(0, 404px) 124px 106px 106px 124px;
+        margin-right: var(--rp-sb, 0px); } /* 오른쪽 끝도 출력 칸 오른쪽 끝(스크롤 막대 안쪽)에 맞춰요 */
 }
 </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
@@ -2168,6 +2169,22 @@ function fitMapTexts() {
     fitLine(document.getElementById('mi-place'), 13, 9);
     fitLine(document.getElementById('map-credit'), 12, 8);
 }
+// 오른쪽 출력 칸의 스크롤 막대 폭을 --rp-sb로 넘겨, 입력줄 오른쪽 끝을 출력 칸 오른쪽 끝에 맞춰요
+(function () {
+    const set = () => {
+        const rp = document.getElementById('right-pane');
+        if (!rp) return;
+        const sb = Math.max(0, rp.offsetWidth - rp.clientWidth - (parseFloat(getComputedStyle(rp).borderLeftWidth) || 0) - (parseFloat(getComputedStyle(rp).borderRightWidth) || 0));
+        document.documentElement.style.setProperty('--rp-sb', sb + 'px');
+    };
+    const start = () => {
+        set();
+        const rp = document.getElementById('right-pane');
+        if (rp && window.ResizeObserver) new ResizeObserver(set).observe(rp);
+        window.addEventListener('resize', set);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 // 왼쪽 목록(관할기관 안내 + 고정 안내): 스크롤 없이 한 화면에 들어가게 간격 → 글자 순서로 단계별로 줄여요
 function fitSidebar() {
     const bar = document.getElementById('sidebar-search');

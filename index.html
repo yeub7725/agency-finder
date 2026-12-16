@@ -971,6 +971,13 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
 #rec-section { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .howto-albi { flex: 1 1 0; min-height: 0; position: relative; margin-top: 12px; }
 .howto-albi img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: min(100%, 260px); width: auto; max-width: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+/* ---- 12차: 입력줄이 다음 줄로 떨어지지 않게 (1280~1464px 폭) ----
+   6차에서 칸 폭을 고정(합 904px)한 뒤로, 화면이 좁으면 입력줄이 머리줄 아래로 내려가
+   1 주소칸이 왼쪽 기관 카드·오른쪽 지도 출력 칸 경계와 어긋났어요.
+   이제 팀 이름 옆 같은 줄에서 오른쪽 출력 칸 왼쪽 끝에 맞춰 시작하고, 자리가 모자라면 1 주소칸만 줄어요. */
+@media (min-width: 1280px) {
+    .search-row { flex: 1 1 0; width: auto; min-width: 0; max-width: 904px; grid-template-columns: minmax(0, 404px) 124px 106px 106px 124px; }
+}
 </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>

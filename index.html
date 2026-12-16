@@ -454,6 +454,11 @@
 .ask-none { font-size: 13px; color: #64748b; }
 .ask-notice { font-size: 12px; color: #64748b; background: #f1f5f9; border-radius: 4px; padding: 8px 10px; line-height: 1.5; }
 .ask-error { font-size: 13px; color: var(--gov-red); }
+.ask-cite { color: var(--gov-blue); font-size: 12px; font-weight: 700; text-decoration: none; vertical-align: super; }
+.ask-cite:hover { text-decoration: underline; }
+.ask-web { font-size: 13px; line-height: 1.6; margin-bottom: 4px; }
+.ask-web a { color: var(--gov-blue); font-weight: 700; }
+.ask-host { font-size: 12px; color: #64748b; }
 .ask-old { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ask-old-label { font-size: 12px; color: #64748b; margin-right: 4px; }
 .law-chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 14px; padding: 3px 10px; font-size: 12px; color: #334155; cursor: pointer; }
@@ -1288,7 +1293,7 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
             <div id="map-panel" class="info-panel active">
             </div>
             <div id="ask-panel" class="info-panel">
-                <div class="ask-head">임대차 법령 질문 <span class="ask-sub">사이트에 정리된 조문과 대법원 판례만 보고 답해요.</span></div>
+                <div class="ask-head">임대차 법령 질문 <span class="ask-sub" id="ask-sub">사이트에 정리된 조문과 대법원 판례를 먼저 보고 답해요.</span></div>
                 <div class="ask-box">
                     <textarea id="ask-input" maxlength="300" rows="3" placeholder="예: 집주인이 월세를 올려 달라는데 얼마까지 올릴 수 있나요?"></textarea>
                     <div class="ask-row">
@@ -3253,7 +3258,7 @@ const MapView = (() => {
     };
 })();
 
-// ===== 법령 질문창 (서버 기능 /api/ask 가 AI(Google AI Studio)에 물어봐요. 키는 서버에만 있어요) =====
+// ===== 법령 질문창 (서버 기능 /api/ask 가 AI(OpenAI 또는 Google AI Studio)에 물어봐요. 키는 서버에만 있어요) =====
 function openLawPanel(id) {
     const panel = document.getElementById(id);
     if (!panel) return;
@@ -3293,10 +3298,20 @@ const LawAsk = (() => {
             (lower ? '<div class="ask-lower-note">맞는 대법원 판례가 없어 고등법원·지방법원 판결을 참고로 보여 드려요. 확정된 기준은 아니에요.</div>' : '') +
             (p.length ? p.map(x => x.level === 'lower' ? card(precTitle(x), x.url, '하급심 참고', x.text, 'lower') : card(precTitle(x), x.url, '판례', x.text)).join('') : '<div class="ask-none">자료에 관련 판례가 없어요.</div>') + '</div>');
         let interp;
-        if (r.status === 'ok') interp = `<div class="ask-answer">${escapeHtml(r.answer)}</div>`;
+        const web = r.web || [];
+        // [웹N] 표시를 그 누리집으로 가는 링크로 바꿔요
+        const withCites = t => escapeHtml(t).replace(/\[웹(\d+)\]/g, (m, n) => {
+            const w = web[Number(n) - 1];
+            return w && safeUrl(w.url) ? `<a class="ask-cite" href="${escapeHtml(w.url)}" target="_blank" rel="noopener" title="${escapeHtml(w.title)}">[웹${n}]</a>` : m;
+        });
+        if (r.status === 'ok') interp = `<div class="ask-answer">${withCites(r.answer)}</div>`;
         else if (r.status === 'no_ground') interp = '<div class="ask-answer">근거 없음</div>';
         else interp = '<div class="ask-none">해석은 이번에 보여 드리지 못했어요.</div>';
         out.push('<div class="ask-sec"><div class="ask-sec-title">3. 해석</div>' + interp + '</div>');
+        if (r.status === 'ok' && web.length) {
+            out.push('<div class="ask-sec"><div class="ask-sec-title">4. 웹 검색 출처</div>' + web.map((w, i) => safeUrl(w.url)
+                ? `<div class="ask-web"><span class="ask-kind">웹${i + 1}</span><a href="${escapeHtml(w.url)}" target="_blank" rel="noopener">${escapeHtml(w.title)}</a> <span class="ask-host">${escapeHtml(new URL(w.url).hostname)}</span></div>` : '').join('') + '</div>');
+        }
         out.push(`<div class="ask-sec"><div class="ask-notice">${escapeHtml(r.notice || '')}</div></div>`);
         $('ask-result').innerHTML = out.join('');
     }

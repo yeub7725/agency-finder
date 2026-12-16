@@ -1,15 +1,19 @@
 // 법령 질문창 서버 기능 (Vercel).
 // AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
-//   LLM_PROVIDER : google(기본) | openrouter
-//   LLM_API_KEY  : 그 서비스에서 만든 키
-//   LLM_MODEL    : (선택) 모델 이름을 바꿀 때만
-//   LLM_BASE_URL : (선택) 위 목록에 없는 OpenAI 호환 서비스를 쓸 때만
+//   LLM_PROVIDER   : openai | google | openrouter
+//                    (비워 두면 OPENAI_API_KEY 가 있을 때 openai, 없으면 google)
+//   OPENAI_API_KEY : openai 를 쓸 때 키. 사이트 자료를 먼저 보고, 부족하면 공공기관 누리집을 웹 검색해요
+//                    (모델·웹 검색 설정은 lib/openaiAsk.js 위쪽 설명)
+//   LLM_API_KEY    : google·openrouter 를 쓸 때 그 서비스에서 만든 키
+//   LLM_MODEL      : (선택) google·openrouter 모델 이름을 바꿀 때만
+//   LLM_BASE_URL   : (선택) 위 목록에 없는 OpenAI 호환 서비스를 쓸 때만
 // 서비스를 바꾸려면 Vercel에서 이 값만 바꾸고 다시 배포하면 돼요.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const lawMcp = require('../lib/lawMcp');
+const { askOpenAI, openaiConfig } = require('../lib/openaiAsk');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
@@ -18,8 +22,14 @@ const PROVIDERS = {
     google: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemma-4-31b-it' },
     openrouter: { base: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free' }
 };
+// 웹 검색은 이 공공기관 누리집 안에서만 해요 (WEB_SEARCH_DOMAINS 로 바꿀 수 있어요)
+const WEB_DOMAINS = ['law.go.kr', 'easylaw.go.kr', 'scourt.go.kr', 'klac.or.kr', 'reb.or.kr', 'molit.go.kr', 'khug.or.kr', 'lh.or.kr', 'gov.kr', 'korea.kr', 'moj.go.kr', 'moleg.go.kr', 'iros.go.kr', 'seoul.go.kr'];
 function llmConfig(env = process.env) {
-    const name = String(env.LLM_PROVIDER || 'google').trim().toLowerCase();
+    const name = String(env.LLM_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : 'google')).trim().toLowerCase();
+    if (name === 'openai') {
+        const o = openaiConfig(Object.assign({}, env, { OPENAI_API_KEY: env.OPENAI_API_KEY || env.LLM_API_KEY || '' }), WEB_DOMAINS);
+        return Object.assign({ provider: 'openai', base: 'https://api.openai.com/v1' }, o);
+    }
     const p = PROVIDERS[name] || {};
     return {
         provider: name,
@@ -29,6 +39,7 @@ function llmConfig(env = process.env) {
     };
 }
 const NOTICE = '이 답은 사이트에 정리된 법령과 판례만 보고 만든 참고용 안내예요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
+const NOTICE_WEB = '이 답은 사이트에 정리된 법령과 판례를 먼저 보고, 부족한 부분은 공공기관 누리집을 검색해 보충한 참고용 안내예요. [웹] 표시는 검색한 누리집에서 가져온 내용이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 
 let cache = null;
 function loadData() {
@@ -110,6 +121,27 @@ function buildMessages(question, grounds, precedents) {
     return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
+// OpenAI 용: 사이트 자료를 먼저 쓰고, 모자랄 때만 웹 검색으로 보충해요
+function buildOpenAIRequest(question, grounds, precedents, web) {
+    const src = [];
+    grounds.forEach((g, i) => src.push(`[근거${i + 1}] ${g.title}\n${g.text}`));
+    precedents.forEach((p, i) => src.push(p.level === 'lower'
+        ? `[하급심참고${i + 1}] ${p.court} ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''} (하급심 판결, 참고용)\n${p.text}`
+        : `[판례${i + 1}] 대법원 ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''}\n${p.text}`));
+    const rules = [
+        '너는 한국 주택·상가 임대차 법률 정보를 쉽게 풀어 주는 도우미야.',
+        '먼저 아래 [근거]와 [판례] 자료로 답해. 자료에서 가져온 문장마다 [근거1], [판례1], [하급심참고1]처럼 붙여.',
+        web ? '자료만으로 답이 모자랄 때만 웹 검색으로 보충해. 웹에서 가져온 문장에는 출처 링크를 달고, 자료와 섞지 말고 따로 써.'
+            : '자료에 없는 내용은 쓰지 마.',
+        '판례 번호는 [판례]·[하급심참고] 자료에 있는 것만 써. 웹에서 본 판례 번호는 쓰지 마. 조문 번호·숫자·기간은 자료나 웹 출처에 적힌 것만 쓰고 절대 지어내지 마.',
+        '근거끼리 내용이 부딪치면 가장 최근 대법원 판례를 따르고 그렇게 했다고 밝혀. [하급심참고]는 확정된 기준이 아니니 "하급심 판결로 참고 사례"라고 밝혀.',
+        '자료와 ' + (web ? '웹 검색 ' : '') + '어디에서도 답할 근거를 찾지 못하면 다른 말 없이 "근거 없음"이라고만 써.',
+        '쉬운 한국어로, 8문장 이내로, 결론을 먼저 써. 머리말·인사·면책 문구는 쓰지 마(사이트가 따로 붙여).'
+    ].join('\n');
+    const input = `자료:\n${src.length ? src.join('\n\n') : '(사이트 자료에서 관련 내용을 찾지 못했어요)'}\n\n질문: ${question}`;
+    return { instructions: rules, input };
+}
+
 // 시스템 지시를 못 받는 모델이 있어서, 그럴 땐 지시를 질문 앞에 붙여 한 번 더 보내요
 const mergeSystem = messages => [{ role: 'user', content: messages.map(m => m.content).join('\n\n') }];
 // 생각 과정(<think>…</think>)을 답에 섞어 보내는 모델이 있어서 지워요
@@ -152,6 +184,34 @@ function unknownCases(answer, precedents, grounds) {
 
 const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '' });
 
+// OpenAI: 사이트 자료(조문·판례)를 먼저 주고, 모자라면 웹 검색까지 해서 답해요
+async function answerOpenAI(send, question, grounds, precedents, cfg) {
+    const base = { grounds: grounds.map(pub), precedents: precedents.map(pub), web: [] };
+    if (!grounds.length && !precedents.length && !cfg.web) {
+        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' }));
+    }
+    if (!cfg.key) return send(200, Object.assign(base, { status: 'no_key', answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' }));
+    let r;
+    try {
+        const req = buildOpenAIRequest(question, grounds, precedents, cfg.web);
+        r = await askOpenAI(Object.assign(req, { cfg, timeoutMs: 40000 }));
+    } catch (e) {
+        console.error(e.message);
+        const busy = e.status === 429;
+        return send(200, Object.assign(base, { status: 'ai_error', answer: '', notice: busy ? 'AI 사용 한도에 닿았어요. 찾은 근거만 보여 드려요.' : 'AI 답을 받지 못했어요. 찾은 근거만 보여 드려요.' }));
+    }
+    const answer = r.answer;
+    const web = r.web.slice(0, 8);
+    if (!answer || /^근거\s*없음/.test(answer)) {
+        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트 자료' + (cfg.web ? '와 공공기관 누리집 검색' : '') + '으로는 이 질문에 답할 근거가 부족해요.' }));
+    }
+    const bad = unknownCases(answer, precedents, grounds);
+    if (bad.length) {
+        return send(200, Object.assign(base, { status: 'blocked', answer: '', notice: '해석에 자료에 없는 판례 번호가 섞여 있어서 보여 드리지 않아요. 아래 근거를 직접 확인해 주세요.' }));
+    }
+    return send(200, Object.assign(base, { status: 'ok', answer, web, notice: web.length ? NOTICE_WEB : NOTICE }));
+}
+
 async function handler(req, res) {
     const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
     if (req.method !== 'POST') return send(405, { status: 'error', message: 'POST로만 물어볼 수 있어요.' });
@@ -175,11 +235,12 @@ async function handler(req, res) {
     try { found = retrieve(question); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
     found = await withLive(question, found);
     const { grounds, precedents } = found;
+    const cfg = llmConfig();
+    if (cfg.provider === 'openai') return answerOpenAI(send, question, grounds, precedents, cfg);
     if (!grounds.length && !precedents.length) {
         return send(200, { status: 'no_ground', grounds: [], precedents: [], answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' });
     }
 
-    const cfg = llmConfig();
     if (!cfg.key || !cfg.base || !cfg.model) return send(200, { status: 'no_key', grounds: grounds.map(pub), precedents: precedents.map(pub), answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' });
 
     let answer = '';
@@ -201,4 +262,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };
+module.exports._test = { buildOpenAIRequest, answerOpenAI, WEB_DOMAINS, withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };

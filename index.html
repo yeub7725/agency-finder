@@ -966,6 +966,11 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
 @media (max-width: 1899px) {
     .header-inner { padding-top: 4px; padding-bottom: 6px; }
 }
+/* ---- 11차: 첫 화면 이용 방법 1·2·3 아래 빈자리에 푯말 든 알비 ----
+   남은 높이만 쓰고(넘쳐서 목록이 줄어들지 않게) 최대 260px, 가운데 */
+#rec-section { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.howto-albi { flex: 1 1 0; min-height: 0; position: relative; margin-top: 12px; }
+.howto-albi img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: min(100%, 260px); width: auto; max-width: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
 </style>
 <!-- Vercel Web Analytics: 방문 수 통계 (Vercel 설정에서 켠 경우에만 작동, 쿠키 없음) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -1044,6 +1049,7 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
                 <div class="howto-step"><span class="howto-num">1</span><div><div class="howto-head">주소 입력</div><div class="howto-desc">관할 조정기관과 전화번호, 거리</div></div></div>
                 <div class="howto-step"><span class="howto-num">2</span><div><div class="howto-head">계약일 · 보증금/월세</div><div class="howto-desc">의사표시 기간, 5% 증액, 전월세 전환</div></div></div>
                 <div class="howto-step"><span class="howto-num">3</span><div><div class="howto-head">담보물권 설정일</div><div class="howto-desc">최우선변제 금액과 지도 색칠</div></div></div>
+                <div class="howto-albi"><picture><source srcset="assets/albi-sign.webp" type="image/webp"><img src="assets/albi-sign.png" alt="REBP 푯말을 든 마스코트 알비" width="520" height="506" decoding="async"></picture></div>
             </div>
             
             <div id="sub-info-area" style="display:none;">

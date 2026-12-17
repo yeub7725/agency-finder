@@ -1,8 +1,13 @@
-// 질문 기록 관리 페이지(admin.html)의 서버 기능 (Vercel).
-// 비밀번호는 Vercel 환경변수 ADMIN_PASSWORD 에만 있어요 (8자 이상). 저장소 연결은 lib/qlog.js 위쪽 설명.
+// -Admin (질문 기록 관리 페이지 admin.html)의 서버 기능 (Vercel). rebp-4에만 있고, rebp-3·rebp-4 기록을 함께 다뤄요.
+// 두 사이트가 같은 Upstash 저장소를 쓰고, 기록은 앞글자(r3, r4)로 나뉘어 있어요.
+// 비밀번호는 rebp-4 프로젝트의 Vercel 환경변수 ADMIN_PASSWORD 에만 있어요 (8자 이상). 저장소 연결은 lib/qlog.js 위쪽 설명.
 'use strict';
 const crypto = require('crypto');
-const LOG = require('../lib/qlogSite');
+const qlog = require('../lib/qlog');
+const LOGS = {
+    r4: require('../lib/qlogSite'),
+    r3: qlog.create({ prefix: 'r3', label: 'R3', site: 'rebp-3' })
+};
 
 function same(a, b) {
     const x = crypto.createHash('sha256').update(String(a)).digest();
@@ -18,16 +23,17 @@ async function handler(req, res) {
     if (origin && host && origin.replace(/^https?:\/\//, '') !== host) return send(403, { ok: false, message: '이 사이트에서만 쓸 수 있어요.' });
 
     const pw = process.env.ADMIN_PASSWORD || '';
-    if (pw.length < 8) return send(503, { ok: false, code: 'no_password', message: '관리 비밀번호가 아직 없어요. Vercel 환경변수 ADMIN_PASSWORD(8자 이상)를 넣고 다시 배포해 주세요.' });
-    if (!LOG.configured()) return send(503, { ok: false, code: 'no_store', message: '기록 저장소가 아직 연결되지 않았어요. Vercel Storage에서 Upstash for Redis를 이 프로젝트에 연결하고 다시 배포해 주세요.' });
+    if (pw.length < 8) return send(503, { ok: false, code: 'no_password', message: '관리 비밀번호가 아직 없어요. rebp-4 프로젝트의 Vercel 환경변수 ADMIN_PASSWORD(8자 이상)를 넣고 다시 배포해 주세요.' });
+    if (!LOGS.r4.configured()) return send(503, { ok: false, code: 'no_store', message: '기록 저장소가 아직 연결되지 않았어요. Vercel Storage에서 Upstash for Redis를 rebp-3, rebp-4 두 프로젝트에 연결하고 다시 배포해 주세요.' });
 
     let body = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
     body = body || {};
+    const LOG = LOGS[body.site] || LOGS.r4;
     try {
-        if (await LOG.failCount(false) >= 20) return send(429, { ok: false, message: '비밀번호가 여러 번 틀려서 잠시 잠겼어요. 1시간 뒤에 다시 해 주세요.' });
+        if (await LOGS.r4.failCount(false) >= 20) return send(429, { ok: false, message: '비밀번호가 여러 번 틀려서 잠시 잠겼어요. 1시간 뒤에 다시 해 주세요.' });
         if (!same(req.headers['x-admin-password'] || '', pw)) {
-            await LOG.failCount(true);
+            await LOGS.r4.failCount(true);
             return send(401, { ok: false, code: 'bad_password', message: '비밀번호가 맞지 않아요.' });
         }
         const action = String(body.action || '');

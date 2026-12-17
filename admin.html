@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>질문 기록 관리 | rebp-4</title>
+<title>-Admin | 질문 기록 관리</title>
 <style>
   :root { --blue: #002c76; --sky: #0090c9; --line: #d5dbe3; --sub: #5b6676; --bg: #f5f7fa; --red: #c0262d; --green: #13795b; }
   * { box-sizing: border-box; }
@@ -12,6 +12,9 @@
   header { background: var(--blue); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 17px; margin: 0; }
   header .site { font-size: 13px; opacity: .8; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button { border: 1px solid var(--line); background: #fff; color: var(--blue); border-radius: 6px 6px 0 0; padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .tabs button[aria-selected="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
   header .out { margin-left: auto; background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   main { padding: 16px 20px 40px; max-width: 1800px; margin: 0 auto; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }
@@ -44,7 +47,7 @@
 </style>
 </head>
 <body>
-<header><h1>질문 기록 관리</h1><span class="site">rebp-4</span><button class="out" id="out" type="button" hidden>나가기</button></header>
+<header><h1>-Admin</h1><span class="site">rebp-3·rebp-4 질문 기록 관리</span><button class="out" id="out" type="button" hidden>나가기</button></header>
 <main>
   <section class="card login" id="login">
     <p><strong>관리 비밀번호</strong></p>
@@ -53,6 +56,10 @@
   </section>
 
   <div id="app" hidden>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-site="r3">rebp-3 시장관리팀</button>
+      <button type="button" role="tab" data-site="r4">rebp-4 분쟁조정지원팀</button>
+    </div>
     <section class="card">
       <div class="stats" id="stats"></div>
     </section>
@@ -70,7 +77,7 @@
           <li><strong>수정여부</strong>는 <strong>그대로</strong>, <strong>수정</strong>, <strong>쓰지 않음</strong> 중 하나를 적어요. 비워 두면 아직 안 본 것으로 둬요.</li>
           <li><strong>그대로</strong>나 <strong>수정</strong>(고친 답을 적은 것)으로 정한 질문과 아주 비슷한 질문이 다시 오면, 법령을 다시 찾지 않고 그 답을 보여 줘요. 수정이면 고친 답을 보여 줘요.</li>
           <li>고친 답을 [현행 법령], [예상 결과], [AI 첨언] 제목으로 나눠 적으면 사이트에서도 세 칸으로 나뉘어 보여요. 제목 없이 적으면 한 덩어리로 보여요.</li>
-          <li>엑셀을 올리면 <strong>번호</strong>로 기록을 찾아 <strong>수정여부·고친 답·메모</strong> 세 칸만 바꿔요. 다른 칸을 고쳐도 반영되지 않고, 내려받은 뒤 새로 쌓인 질문도 그대로 있어요. 새 질문은 다시 내려받아 주세요.</li>
+          <li>엑셀은 지금 고른 탭(사이트)의 기록만 내려받고 올려요. 다른 사이트 엑셀을 올리면 번호를 못 찾는다고 나와요. 엑셀을 올리면 <strong>번호</strong>로 기록을 찾아 <strong>수정여부·고친 답·메모</strong> 세 칸만 바꿔요. 다른 칸을 고쳐도 반영되지 않고, 내려받은 뒤 새로 쌓인 질문도 그대로 있어요. 새 질문은 다시 내려받아 주세요.</li>
           <li>엑셀에서 손대지 않은 줄은 올려도 바꾸지 않아요. 같은 줄을 두 사람이 고쳐서 올리면 <strong>나중에 올린 쪽</strong>이 남으니, 사람마다 맡을 번호를 나눠 주세요.</li>
           <li>기록이 정해진 수(기본 1만 건)를 넘으면 수정여부가 빈 오래된 기록부터 지워져요. 수정여부를 적은 기록은 지우지 않아요.</li>
         </ul>
@@ -89,7 +96,8 @@
 </main>
 <script>
 (function () {
-  var SITE = 'rebp-4';
+  var SITES = { r3: 'rebp-3', r4: 'rebp-4' };
+  var site = SITES[sessionStorage.getItem('qlog-site')] ? sessionStorage.getItem('qlog-site') : 'r4';
   var XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
   var RESULT = { ok: '답함', reused: '검토된 답 다시 씀', no_ground: '근거 없음', ai_error: 'AI 오류', no_key: 'AI 키 없음', blocked: '숨김(판례 번호)' };
   var COLS = ['번호', '시간', '화면', '질문', '근거', '답변', '결과', '가져온 기록', '수정여부', '고친 답', '메모', '확인값'];
@@ -98,7 +106,7 @@
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
   function api(body) {
-    return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw }, body: JSON.stringify(body) })
+    return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw }, body: JSON.stringify(Object.assign({ site: site }, body)) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, message: '서버 답을 읽지 못했어요 (' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; }); })
       .then(function (j) {
         if (!j.ok) { if (j._status === 401) logout(j.message); throw new Error(j.message || '요청을 처리하지 못했어요.'); }
@@ -118,7 +126,11 @@
     $('app').hidden = true; $('out').hidden = true; $('login').hidden = false;
     $('login-err').textContent = message || '';
   }
+  function showTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-site') === site ? 'true' : 'false'); });
+  }
   function enter() {
+    showTabs();
     return api({ action: 'stats' }).then(function (s) {
       sessionStorage.setItem('qlog-pw', pw);
       $('login').hidden = true; $('app').hidden = false; $('out').hidden = false;
@@ -224,7 +236,7 @@
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '질문기록');
       XLSX.utils.book_append_sheet(wb, help, '안내');
-      XLSX.writeFile(wb, SITE + '_질문기록_' + stamp() + '.xlsx');
+      XLSX.writeFile(wb, SITES[site] + '_질문기록_' + stamp() + '.xlsx');
       out.className = 'result ok'; out.textContent = rows.length + '건을 내려받았어요.';
     }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; })
       .then(function () { $('dl').disabled = false; });
@@ -276,6 +288,15 @@
     enter().catch(function (err) { $('login-err').textContent = err.message; });
   });
   $('out').addEventListener('click', function () { logout(''); });
+  // 탭: rebp-3·rebp-4 기록을 오가요 (저장소는 하나, 기록은 사이트별로 나뉘어 있어요)
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+    b.addEventListener('click', function () {
+      var next = b.getAttribute('data-site');
+      if (next === site) return;
+      site = next; sessionStorage.setItem('qlog-site', site); offset = 0; $('io-result').textContent = '';
+      enter().catch(function (e) { alertErr(e); });
+    });
+  });
   $('prev').addEventListener('click', function () { offset = Math.max(0, offset - PAGE); load().catch(function (e) { alertErr(e); }); });
   $('next').addEventListener('click', function () { offset += PAGE; load().catch(function (e) { alertErr(e); }); });
   $('dl').addEventListener('click', download);

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "질문창의 Claude API 검사(lib/check.js, CHECK=anthropic)에만 쓰는 패키지",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0"
+  }
+}

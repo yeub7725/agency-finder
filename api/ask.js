@@ -41,6 +41,9 @@ LOG.setGroupSource(() => ({
     }
 }));
 (() => { const ec = embed.config(); if (String(process.env.GROUP_EMBED || '').toLowerCase() === 'on' && ec.on && ec.key) LOG.setEmbed(text => embed.embedTexts([text], ec, { timeoutMs: 5000 }).then(r => r.vecs[0])); })();
+// AI 검사 후보를 뜻으로도 찾아요 (OpenAI 키가 있고 EMBED=off 가 아닐 때). 실패하면 낱말로만 찾아요
+const CHECK = require('../lib/check');
+(() => { const ec = embed.config(); if (ec.on && ec.key) LOG.setCandEmbed(texts => embed.embedTexts(texts, ec, { timeoutMs: 8000 }).then(r => r.vecs)); })();
 const SCREEN = '법령 질문';
 const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
@@ -309,11 +312,26 @@ async function handler(req, res) {
     // 질문 번호를 받고, 담당자가 검토한 아주 비슷한 질문이 있으면 그 답을 바로 보여 줘요
     const pre = await LOG.begin(question, SCREEN);
     const cfg = llmConfig();
+    // 검토된 답 중 비슷한 질문 후보를 AI가 검사해요 (lib/check.js). 같은 뜻이면 그 답을 그대로, 아니면 평소처럼 찾아 답해요
+    if (!pre.reused) {
+        const ck = CHECK.config();
+        if (ck.provider !== 'off') {
+            const cands = await LOG.candidates(question, SCREEN).catch(e => { console.error('cands', e.message); return []; });
+            const r = cands.length ? await CHECK.judge(question, cands, ck) : null;
+            if (r) {
+                const c = r.pick ? cands[r.pick - 1] : null;
+                const rec = await LOG.usePick(pre, c, { by: r.by, pick: c ? c.no : '', cands: cands.map(x => x.no), reason: r.reason });
+                if (rec) { pre.reused = rec; pre.score = c.score; pre.aiChecked = true; }
+                else pre.refer = null;   // 맞는 후보가 없다고 했으니 비슷하기만 한 답을 참고로 붙이지 않아요
+            }
+        }
+    }
     // 비슷하지만 똑같지는 않은 묶음: AI 키가 없으면 검토된 대표 답을 그대로, 있으면 그 답을 참고로 다듬어요
     if (!pre.reused && pre.refer && !(cfg.provider === 'openai' && cfg.key)) { pre.reused = pre.refer.rec; pre.score = pre.refer.score; }
     if (pre.reused) {
         const payload = LOG.reusePayload(pre.reused, splitParts);
         payload.log_no = pre.no;
+        if (pre.aiChecked) { payload.checked = true; payload.notice += ' AI가 같은 질문인지 확인했어요.'; }
         await LOG.save(pre, { question, screen: SCREEN, payload, reusedFrom: pre.reused.no });
         return send(200, payload);
     }

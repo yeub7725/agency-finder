@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const qlog = require('../lib/qlog');
 const QC = require('../lib/queryCheck');
+const CHECK = require('../lib/check');
 // 조문 이름 확인·뜻으로 찾기는 질문창(api/ask.js)과 같은 자료를 써요
 const askData = () => require('./ask')._test.loadData();
 const LOGS = {
@@ -47,7 +48,7 @@ async function handler(req, res) {
             return send(401, { ok: false, code: 'bad_password', message: '비밀번호가 맞지 않아요.' });
         }
         const action = String(body.action || '');
-        if (action === 'stats') return send(200, Object.assign({ ok: true }, await LOG.stats()));
+        if (action === 'stats') return send(200, Object.assign({ ok: true, check: CHECK.config().provider }, await LOG.stats()));
         if (action === 'list') {
             const rows = await LOG.list(body.offset, body.limit);
             // 기록마다 어느 묶음에 들어갔는지 (묶음을 만든 뒤에만)

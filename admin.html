@@ -205,6 +205,7 @@
         <ul>
           <li><strong>묶음</strong>은 뜻이 같은 질문 모음이에요. 대표 질문, 다른 표현, 대표 답, 근거 조문을 한 번만 정하면 그 묶음의 모든 질문에 써요.</li>
           <li>새 질문이 오면 대표 질문·다른 표현과 견줘요. 아주 비슷하면(0.9 이상) 그 묶음에 들어가고, 조금 비슷하면(0.8~0.9) 아래 <strong>넣을까요?</strong> 후보로 올라와요. 그보다 덜 비슷하면 새 묶음이 돼요.</li>
+          <li><strong>AI 같은 질문 검사</strong>(Vercel 환경변수 OPENAI_API_KEY 또는 ANTHROPIC_API_KEY가 있으면 켜짐): 사이트가 비슷한 묶음 3개를 고르고, AI는 그중 뜻이 같은 것이 있는지만 판단해요. 같으면 그 묶음의 검토된 대표 답을 그대로 보여 주고 질문은 그 묶음에 저절로 들어가요. 이때 넣을까요 후보는 접어 둬요.</li>
           <li>답할 때: 거의 같은 질문(0.95 이상)은 검토된 대표 답을 그대로 보여 줘요. 조금 비슷하면(0.8~0.95) AI가 대표 답을 참고해 다듬어요. AI 키가 없으면 대표 답을 그대로 보여 줘요.</li>
           <li>검토하지 않은 AI 답은 다시 쓰지 않아요. 대표 답을 적고 저장해야 쓰여요. 빈칸이면 가장 최근 AI 답을 참고로 보여 드려요.</li>
           <li>같은 묶음에 서로 다른 고친 답이 있으면 <strong>대표 답 고르기</strong>가 떠요. 고르기 전에는 그 묶음 답을 쓰지 않아요.</li>
@@ -217,7 +218,8 @@
     </section>
     <section class="card" id="c-card" hidden>
       <p><strong>이 묶음에 넣을까요?</strong> <span class="guide">조금 비슷한 질문이에요. 넣기를 누르면 그 묶음의 다른 표현이 되고, 따로 두기를 누르면 새 묶음이 돼요.</span></p>
-      <div class="wrap"><table>
+      <p class="guide" id="c-ai" hidden>AI 같은 질문 검사가 켜져 있어서 손으로 고르지 않아도 돼요. AI가 같은 질문이라고 하면 그 묶음에 저절로 들어가요. <button class="btn sub mini" id="c-toggle" type="button">후보 보기</button></p>
+      <div class="wrap" id="c-wrap"><table>
         <colgroup><col style="width:110px"><col style="width:30%"><col style="width:90px"><col style="width:30%"><col style="width:150px"></colgroup>
         <thead><tr><th>기록</th><th>새 질문</th><th>비슷함</th><th>묶음</th><th></th></tr></thead>
         <tbody id="c-rows"></tbody>
@@ -992,10 +994,16 @@
     return api({ action: 'group_merge', from: from, into: into }).then(function (j) { gMsg(from + ' 묶음을 ' + j.into + '에 합쳤어요.', 'ok'); return refreshGroups(); }).catch(function (e) { gMsg(e.message, 'err'); });
   }
   function refreshGroups() { return api({ action: 'stats' }).then(function (s) { showStats(s); return Promise.all([loadGroups(), loadCands()]); }); }
+  var candOpen = false;
+  $('c-toggle').addEventListener('click', function () { candOpen = !candOpen; $('c-wrap').hidden = !candOpen; $('c-toggle').textContent = candOpen ? '후보 접기' : '후보 보기 (' + $('c-rows').children.length + '개)'; });
   function loadCands() {
     $('c-rows').innerHTML = '';
     return api({ action: 'cand_list', limit: 50 }).then(function (j) {
       $('c-card').hidden = !j.rows.length;
+      var ai = !!(lastStats && lastStats.check && lastStats.check !== 'off');
+      $('c-ai').hidden = !ai;
+      $('c-wrap').hidden = ai && !candOpen;
+      $('c-toggle').textContent = candOpen ? '후보 접기' : '후보 보기 (' + j.rows.length + '개)';
       j.rows.forEach(function (c) {
         var tr = el('tr');
         tr.appendChild(el('td', null, c.no));

@@ -20,6 +20,14 @@ function scriptGroups() {
     return SCRIPT;
 }
 
+// 뜻으로 찾기 준비를 무엇으로 할지: OpenAI 임베딩은 질문창·검사를 OpenAI로 하고 EMBED가 켜져 있을 때만, 나머지는 Claude 키워드
+function meaningMode(env = process.env) {
+    const ec = require('../lib/embed').config(env);
+    const llm = String(env.LLM_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : '')).trim().toLowerCase();
+    const openai = llm === 'openai' || CHECK.config(env).provider === 'openai';
+    return ec.on && ec.key && openai ? 'embed' : 'claude';
+}
+
 function same(a, b) {
     const x = crypto.createHash('sha256').update(String(a)).digest();
     const y = crypto.createHash('sha256').update(String(b)).digest();
@@ -120,16 +128,30 @@ async function handler(req, res) {
             const titles = t => d.ref.resolve(t).docs.map(x => x.title);
             const h = await LOG.peek(q);
             const meaning = await d.emb.search(q, { limit: 6, all: true });
+            const keywords = (await d.kw.search(q, { limit: 5, min: 0.1 })).map(r => ({ t: r.doc.title, s: Math.round(r.score * 100) / 100 }));
             const words = d.pdfIdx.search(q, { limit: 5, min: 0.12 }).map(r => ({ t: r.doc.title, s: Math.round(r.score * 100) / 100 }));
             return send(200, {
                 ok: true, question: q, meaningful: QC.meaningful(q),
                 dict: h.dict.map(x => ({ no: x.no, laws: titles(x.laws) })),
                 hint: h.hint ? { no: h.hint.no, score: h.hint.score, laws: titles(h.hint.laws) } : null,
                 meaning: meaning ? meaning.map(r => ({ t: r.doc.title, s: r.score })) : null,
-                min: require('../lib/embed').config().min, words
+                min: require('../lib/embed').config().min, words, keywords, mode: meaningMode()
             });
         }
-        if (action === 'embed_status') return send(200, Object.assign({ ok: true }, await askData().emb.status()));
+        // 뜻으로 찾기 준비: OpenAI 임베딩(LLM_PROVIDER·CHECK가 openai이고 EMBED가 켜져 있을 때) 또는 Claude 조문 키워드
+        if (action === 'embed_status') return send(200, Object.assign({ ok: true }, meaningMode() === 'embed' ? await askData().emb.status() : await askData().kw.status()));
+        if (action === 'embed_build' && meaningMode() === 'claude') {
+            try {
+                return send(200, Object.assign({ ok: true }, await askData().kw.build({ restart: !!body.restart })));
+            } catch (e) {
+                console.error('keyword build', e.message);
+                if (e.code === 'no_key') return send(200, { ok: false, code: 'no_key', message: 'rebp-4 프로젝트에 ANTHROPIC_API_KEY가 없어요.' });
+                if (e.code === 'busy') return send(200, { ok: false, code: 'busy', message: '다른 창에서 만들고 있어요. 잠시 뒤에 다시 눌러 주세요.' });
+                if (e.status === 401) return send(200, { ok: false, code: 'bad_key', message: 'Claude 키가 맞지 않아요. rebp-4의 ANTHROPIC_API_KEY를 확인해 주세요.' });
+                if (e.status === 429 || e.status === 529 || /credit|billing/i.test(e.message)) return send(200, { ok: false, code: 'quota', message: 'Claude가 지금 요청을 받지 않았어요(사용량·크레딧 확인). 이미 만든 조문은 남아 있으니 잠시 뒤에 다시 눌러 주세요.' });
+                return send(200, { ok: false, code: 'embed_error', message: '키워드를 만드는 중에 멈췄어요. 다시 누르면 만든 곳 다음부터 이어서 해요.' });
+            }
+        }
         if (action === 'embed_build') {
             try {
                 return send(200, Object.assign({ ok: true }, await askData().emb.build({ restart: !!body.restart })));

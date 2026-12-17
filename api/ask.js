@@ -19,6 +19,7 @@ const { pdfDocs, mergeLaws, lawMcpMode, buildPdfIndex } = require('../lib/pdfLaw
 const QC = require('../lib/queryCheck');
 const lawRef = require('../lib/lawRef');
 const embed = require('../lib/embed');
+const lawKeys = require('../lib/lawKeys');   // Claude로 만든 조문 키워드 (-Admin에서 만들어요)
 const claude = require('../lib/claudeAsk');
 const { expand } = require('../lib/lawSearch');
 
@@ -104,6 +105,8 @@ function loadData() {
         ref: lawRef.resolver(pdfs, grounds),
         // 뜻으로 찾기 (조문 숫자를 -Admin에서 만든 뒤에만 켜져요)
         emb: embed.create(pdfs),
+        // Claude로 만든 조문 키워드·상황 표현 (질문할 때 AI 호출 없이 낱말로 맞춰요)
+        kw: lawKeys.create(pdfs, { index: items => buildPdfIndex(items, { expand, priority: leasePriority }) }),
         counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length }
     };
     return cache;
@@ -125,18 +128,19 @@ function limited(ip, now = Date.now()) {
 }
 
 // 근거를 고르는 순서 (같은 조문은 한 번만, 모두 5개까지):
-//   1 상황 사전에 맞는 상황의 조문 → 2 비슷한 기록에 담당자가 적은 '고친 근거' → 3 뜻으로 찾기 → 4 낱말로 찾기
+//   1 상황 사전에 맞는 상황의 조문 → 2 비슷한 기록에 담당자가 적은 '고친 근거' → 3 뜻으로 찾기 → 4 Claude 키워드 → 5 낱말로 찾기
 // how 에 왜 골랐는지 남겨요 (-Admin 근거 칸에 보여요)
 const tag = (d, how) => Object.assign({}, d, { how });
 async function retrieveAll(question, pre = {}) {
-    const { groundIdx, pdfIdx, precIdx, ref, emb } = loadData();
+    const { groundIdx, pdfIdx, precIdx, ref, emb, kw } = loadData();
     const first = [];
     (pre.dict || []).forEach(x => ref.resolve(x.laws).docs.forEach(d => first.push(tag(d, '상황 사전 ' + x.no))));
     if (pre.hint) ref.resolve(pre.hint.laws).docs.forEach(d => first.push(tag(d, '고친 근거 ' + pre.hint.no)));
     const sem = ((await emb.search(question, { limit: 3 })) || []).map(r => tag(r.doc, '뜻 ' + r.score.toFixed(2)));
+    const kwd = (await kw.search(question, { limit: 3 })).map(r => tag(r.doc, '키워드 ' + r.score.toFixed(2)));
     const lex = pdfIdx.search(question, { limit: 3, min: 0.12 }).map(r => tag(r.doc, '낱말 ' + r.score.toFixed(2)));
     const site = groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => tag(r.doc, '낱말 ' + r.score.toFixed(2)));
-    const grounds = mergeLaws(first.concat(sem, lex), site, 5);
+    const grounds = mergeLaws(first.concat(sem, kwd, lex), site, 5);
     const precedents = choosePrecedents(precIdx.search(question, { limit: 6, min: 0.15 }).map(r => r.doc));
     return { grounds, precedents };
 }

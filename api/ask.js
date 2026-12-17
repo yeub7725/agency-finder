@@ -15,7 +15,7 @@ const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const { pdfDocs, mergeLaws, lawMcpMode } = require('../lib/pdfLaws');
 const lawMcp = require('../lib/lawMcp');
-const { askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
+const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
@@ -142,9 +142,10 @@ function buildOpenAIRequest(question, grounds, precedents, web) {
         web ? '자료만으로 모자랄 때만 웹 검색으로 보충하고, 웹에서 가져온 문장에는 출처 링크를 달아.' : '[현행 법령]과 [예상 결과]에는 자료에 없는 내용을 쓰지 마.',
         '판례 번호는 [판례]·[하급심참고] 자료에 있는 것만 써. 조문 번호·숫자·기간은 자료에 적힌 것만 쓰고 절대 지어내지 마.',
         '근거끼리 내용이 부딪치면 가장 최근 대법원 판례를 따르고 그렇게 했다고 밝혀. [하급심참고]는 확정된 기준이 아니니 "하급심 판결로 참고 사례"라고 밝혀.',
+        landlordRules(question, grounds),
         '자료로 질문에 답할 근거를 찾지 못하면 다른 말 없이 "근거 없음"이라고만 써.',
         FORMAT_RULES
-    ].join('\n');
+    ].filter(Boolean).join('\n');
     const input = `자료:\n${src.length ? src.join('\n\n') : '(관련 법령을 찾지 못했어요)'}\n\n질문: ${question}`;
     return { instructions: rules, input };
 }
@@ -193,6 +194,7 @@ const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab |
 
 // OpenAI: 사이트 자료(조문·판례)를 먼저 주고, 모자라면 웹 검색까지 해서 답해요
 async function answerOpenAI(send, question, grounds, precedents, cfg) {
+    grounds = landlordOrder(question, grounds);
     const base = { grounds: grounds.map(pub), precedents: precedents.map(pub), web: [] };
     if (!grounds.length && !precedents.length && !cfg.web) {
         return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' }));

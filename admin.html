@@ -390,7 +390,12 @@
     a.appendChild(tag);
     if (r.reused_from) a.appendChild(el('span', 'tag', r.reused_from + '에서'));
     if (r.group) a.appendChild(el('span', 'tag', r.group.no ? '묶음 ' + (r.group.merged || r.group.no) : '후보 → ' + r.group.cand));
-    a.appendChild(el('div', 'clip', r.answer || '')); tr.appendChild(a);
+    a.appendChild(el('div', 'clip', r.answer || ''));
+    // AI 오류면 화면에 나간 안내와 Anthropic이 돌려준 오류를, 답했으면 걸린 시간·토큰을 보여 줘요
+    if (/error/.test(r.result) && r.notice) a.appendChild(el('div', 'guide', r.notice));
+    if (r.err) a.appendChild(el('div', 'guide', '오류: ' + [r.err.label, r.err.status, r.err.type, r.err.message].filter(Boolean).join(' · ')));
+    if (r.ai) a.appendChild(el('div', 'guide', 'AI ' + (r.ai.ms / 1000).toFixed(1) + '초 · 입력 ' + r.ai.in + ' · 출력 ' + r.ai.out + ' 토큰'));
+    tr.appendChild(a);
     var st = el('select');
     ['', '그대로', '수정', '쓰지 않음'].forEach(function (v) { var o = el('option', null, v || '(안 봄)'); o.value = v; st.appendChild(o); });
     st.value = r.status || '';

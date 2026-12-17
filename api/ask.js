@@ -275,12 +275,14 @@ async function answerOpenAI(send, question, grounds, precedents, cfg, refer) {
     let r;
     try {
         const req = buildOpenAIRequest(question, grounds, precedents, cfg.web, refer);
-        r = await (cfg.provider === 'anthropic' ? claude.askClaude : askOpenAI)(Object.assign(req, { cfg, timeoutMs: 40000 }));
+        // 남은 시간 안에서만 기다려요 (넘기면 사이트가 아무 답도 못 보내요)
+        const timeoutMs = cfg.deadline ? Math.max(8000, cfg.deadline - Date.now()) : 40000;
+        r = await (cfg.provider === 'anthropic' ? claude.askClaude : askOpenAI)(Object.assign(req, { cfg, timeoutMs }));
     } catch (e) {
         console.error(e.message);
-        const busy = e.status === 429;
-        const notice = e.code === 'refusal' ? 'AI가 이 질문에는 답하지 않았어요. 찾은 근거만 보여 드려요.' : busy ? 'AI 사용 한도에 닿았어요. 찾은 근거만 보여 드려요.' : 'AI 답을 받지 못했어요. 찾은 근거만 보여 드려요.';
-        return send(200, Object.assign(base, { status: 'ai_error', answer: '', notice }));
+        const busy = e.status === 429, label = claude.errLabel(e);
+        const notice = e.code === 'refusal' ? 'AI가 이 질문에는 답하지 않았어요. 찾은 근거만 보여 드려요.' : busy ? 'AI 사용 한도에 닿았어요. 찾은 근거만 보여 드려요.' : `AI 답을 받지 못했어요(${label}). 찾은 근거만 보여 드려요.`;
+        return send(200, Object.assign(base, { status: 'ai_error', answer: '', notice, error: Object.assign(claude.errInfo(e), { label }) }));
     }
     const answer = r.answer;
     const web = r.web.slice(0, 8);
@@ -293,11 +295,13 @@ async function answerOpenAI(send, question, grounds, precedents, cfg, refer) {
     }
     const notice = web.length ? NOTICE_WEB : NOTICE_AI;
     const out = { status: 'ok', answer, parts: splitParts(answer), web, notice: refer ? NOTICE_REFER(refer.no) + ' ' + notice : notice };
+    if (r.usage) out.ai = { model: r.model || cfg.model, ms: r.ms || 0, in: r.usage.input_tokens || 0, out: r.usage.output_tokens || 0 };
     if (refer) out.referred = { no: refer.no, score: refer.score };
     return send(200, Object.assign(base, out));
 }
 
 async function handler(req, res) {
+    const T0 = Date.now();   // 사이트 함수는 60초 안에 끝나야 해요 (vercel.json maxDuration)
     let send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
     if (req.method !== 'POST') return send(405, { status: 'error', message: 'POST로만 물어볼 수 있어요.' });
 
@@ -320,7 +324,7 @@ async function handler(req, res) {
     const question = qlog.mask(raw);
     // 질문 번호를 받고, 담당자가 검토한 아주 비슷한 질문이 있으면 그 답을 바로 보여 줘요
     const pre = await LOG.begin(question, SCREEN);
-    const cfg = llmConfig();
+    const cfg = Object.assign({}, llmConfig(), { deadline: T0 + 55000 });
     // 검토된 답 중 비슷한 질문 후보를 AI가 검사해요 (lib/check.js). 같은 뜻이면 그 답을 그대로, 아니면 평소처럼 찾아 답해요
     if (!pre.reused) {
         const ck = CHECK.config();

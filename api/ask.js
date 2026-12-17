@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
+const { pdfDocs, mergeLaws, lawMcpMode } = require('../lib/pdfLaws');
 const lawMcp = require('../lib/lawMcp');
 const { askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
@@ -60,8 +61,10 @@ function loadData() {
         });
     } catch (e) { notes = []; }
     const grounds = statutes.concat(site.filter(d => d.kind === 'law' || d.kind === 'note'), notes);
+    // law-pdf 폴더에 올린 법령 PDF(data/law/pdf_laws.json)는 따로 찾아서 맨 앞에 둬요
+    const pdfs = pdfDocs();
     const precs = precedentDocs(csvRows, site);
-    cache = { groundIdx: buildIndex(grounds), precIdx: buildIndex(precs), counts: { grounds: grounds.length, precedents: precs.length } };
+    cache = { groundIdx: buildIndex(grounds), pdfIdx: buildIndex(pdfs), precIdx: buildIndex(precs), counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length } };
     return cache;
 }
 
@@ -81,16 +84,18 @@ function limited(ip, now = Date.now()) {
 }
 
 function retrieve(question) {
-    const { groundIdx, precIdx } = loadData();
-    const grounds = groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc);
+    const { groundIdx, pdfIdx, precIdx } = loadData();
+    const fromPdf = pdfIdx.search(question, { limit: 3, min: 0.12 }).map(r => r.doc);
+    const grounds = mergeLaws(fromPdf, groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc), 4);
     const precedents = choosePrecedents(precIdx.search(question, { limit: 6, min: 0.15 }).map(r => r.doc));
     return { grounds, precedents };
 }
 
 // 법제처 MCP(로그인·키 없는 공개 서버)에서 질문에 맞는 조문·판례를 바로 받아 사이트 자료와 합쳐요.
-// 법제처가 늦거나 안 되면 사이트 자료만 써요. 환경변수 LAW_MCP=off 로 끌 수 있어요.
+// 법제처가 늦거나 안 되면 사이트 자료만 써요. LAW_MCP=off 면 끄고, fallback 이면 올린 PDF·사이트 법령에서 못 찾을 때만 불러요.
 async function withLive(question, local, env = process.env, opts = {}) {
-    if (String(env.LAW_MCP || '').toLowerCase() === 'off') return Object.assign({ live: false }, local);
+    const mode = lawMcpMode(env);
+    if (mode === 'off' || (mode === 'fallback' && local.grounds.length)) return Object.assign({ live: false }, local);
     let live = { grounds: [], precedents: [] };
     try {
         live = await lawMcp.liveSources(question, Object.assign({ url: env.LAW_MCP_URL || undefined, budgetMs: 12000, log: m => console.error(m) }, opts));
@@ -98,7 +103,8 @@ async function withLive(question, local, env = process.env, opts = {}) {
         console.error('law mcp', e.message);
         return Object.assign({ live: false }, local);
     }
-    const grounds = live.grounds.concat(local.grounds).slice(0, 5);
+    // 올린 PDF·사이트 법령을 먼저, 법제처는 그 뒤에 (같은 조문은 한 번만)
+    const grounds = mergeLaws(local.grounds, live.grounds, 5);
     // 대법원 판례가 하나라도 있으면 대법원만, 없으면 하급심 참고
     const precedents = choosePrecedents(live.precedents.concat(local.precedents));
     return { grounds, precedents, live: live.grounds.length + live.precedents.length > 0 };

@@ -3280,7 +3280,7 @@ const LawAsk = (() => {
     const MAX = 300;
     let busy = false;
     const $ = id => document.getElementById(id);
-    const kindLabel = g => /^(주임법|상임법|민법|주택임대차보호법|상가건물\s?임대차보호법)/.test(g.title) ? '조문' : (g.from === 'user' ? '직접 넣은 자료' : '사이트 정리');
+    const kindLabel = g => g.from === 'pdf' ? '올린 PDF' : /^(주임법|상임법|민법|주택임대차보호법|상가건물\s?임대차보호법)/.test(g.title) ? '조문' : (g.from === 'user' ? '직접 넣은 자료' : '사이트 정리');
     function clip(text, n) {
         const t = String(text || '');
         if (t.length <= n) return escapeHtml(t);

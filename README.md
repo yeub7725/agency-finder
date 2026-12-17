@@ -14,7 +14,9 @@ Vercel에서 `main` 브랜치가 실제 사이트로 배포돼요.
 | `api/ask.js` | 법령 질문창 서버 기능. 법제처 MCP에서 조문·대법원 판례를 받고 AI에 물어봐요 |
 | `api/base-rate.js` | 한국은행 기준금리 (ECOS) |
 | `api/reb-rate.js` | 지역별 전월세 전환율 (한국부동산원 R-ONE) |
-| `lib/` | 질문창이 쓰는 검색(`lawSearch.js`)과 법제처 MCP 연결(`lawMcp.js`) |
+| `lib/` | 질문창이 쓰는 검색(`lawSearch.js`), 올린 법령 PDF 읽기(`pdfLaws.js`), 법제처 MCP 연결(`lawMcp.js`) |
+| `law-pdf/` | 질문창이 참고할 법령 PDF. 넣는 방법은 `law-pdf/README.md` |
+| `scripts/build_pdf_laws.py` | `law-pdf`의 PDF에서 조문을 뽑아 `data/law/pdf_laws.json`을 만들어요 (PDF를 바꾸면 다시 돌려요) |
 | `data/priority_repayment.csv` | 최우선변제 기준표 |
 | `data/base_rate.json` | 기준금리 예비값 (ECOS 키가 없을 때) |
 | `data/geo/` | 지도 경계 (시도·시군구·행정동) |
@@ -46,7 +48,7 @@ Vercel에서 `main` 브랜치가 실제 사이트로 배포돼요.
 | `REB_API_KEY` | 전환율 | 한국부동산원 R-ONE Open API 인증키 |
 | `REB_STATBL_ID`, `REB_ITM_ID` | 선택 | 전환율 통계표를 직접 정할 때만 |
 | `ECOS_API_KEY` | 선택 | 한국은행 ECOS 키 (없으면 `data/base_rate.json` 값) |
-| `LAW_MCP` | 선택 | `off`면 법제처 MCP를 쓰지 않고 저장소 자료만 써요 |
+| `LAW_MCP` | 선택 | 비워 두면 늘 법제처도 찾아요. `fallback`이면 올린 PDF·사이트 법령에서 조문을 못 찾을 때만, `off`면 법제처를 쓰지 않아요 |
 
 환경변수를 바꾼 뒤에는 다시 배포해야 반영돼요.
 

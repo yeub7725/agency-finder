@@ -13,7 +13,18 @@
 const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
-const { pdfDocs, mergeLaws, lawMcpMode } = require('../lib/pdfLaws');
+const { pdfDocs, mergeLaws, lawMcpMode, buildPdfIndex } = require('../lib/pdfLaws');
+const { expand } = require('../lib/lawSearch');
+
+// 올린 법령 중 이 사이트(임대차)에 중요한 법일수록 점수를 더 줘요 (0~3)
+function leasePriority(law, artNo) {
+    const l = String(law || '').replace(/\s/g, '');
+    if (/^(주택임대차보호법|상가건물임대차보호법)/.test(l)) return 3;
+    if (/^(주택임대차계약증서|상가건물임대차계약서|민간임대주택에관한특별법)/.test(l)) return 2;
+    if (l === '민법') return artNo >= 618 && artNo <= 654 ? 3 : 0.5;
+    if (/^공인중개사법/.test(l)) return 1;
+    return 0;
+}
 const lawMcp = require('../lib/lawMcp');
 const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
@@ -64,7 +75,7 @@ function loadData() {
     // law-pdf 폴더에 올린 법령 PDF(data/law/pdf_laws.json)는 따로 찾아서 맨 앞에 둬요
     const pdfs = pdfDocs();
     const precs = precedentDocs(csvRows, site);
-    cache = { groundIdx: buildIndex(grounds), pdfIdx: buildIndex(pdfs), precIdx: buildIndex(precs), counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length } };
+    cache = { groundIdx: buildIndex(grounds), pdfIdx: buildPdfIndex(pdfs, { expand, priority: leasePriority }), precIdx: buildIndex(precs), counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length } };
     return cache;
 }
 
@@ -86,7 +97,7 @@ function limited(ip, now = Date.now()) {
 function retrieve(question) {
     const { groundIdx, pdfIdx, precIdx } = loadData();
     const fromPdf = pdfIdx.search(question, { limit: 3, min: 0.12 }).map(r => r.doc);
-    const grounds = mergeLaws(fromPdf, groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc), 4);
+    const grounds = mergeLaws(fromPdf, groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => r.doc), 5);
     const precedents = choosePrecedents(precIdx.search(question, { limit: 6, min: 0.15 }).map(r => r.doc));
     return { grounds, precedents };
 }

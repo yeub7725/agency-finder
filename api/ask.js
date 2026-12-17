@@ -26,6 +26,9 @@ function leasePriority(law, artNo) {
     return 0;
 }
 const lawMcp = require('../lib/lawMcp');
+const qlog = require('../lib/qlog');
+const LOG = require('../lib/qlogSite');   // 질문 기록과 검토된 답 다시 쓰기 (lib/qlog.js 위쪽 설명)
+const SCREEN = '법령 질문';
 const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
@@ -233,7 +236,7 @@ async function answerOpenAI(send, question, grounds, precedents, cfg) {
 }
 
 async function handler(req, res) {
-    const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
+    let send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
     if (req.method !== 'POST') return send(405, { status: 'error', message: 'POST로만 물어볼 수 있어요.' });
 
     // 다른 사이트에서 이 기능을 끌어다 쓰지 못하게, 같은 주소에서 온 요청만 받아요
@@ -243,13 +246,30 @@ async function handler(req, res) {
 
     let body = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-    const question = String((body && body.question) || '').replace(/\s+/g, ' ').trim();
-    if (question.length < 4) return send(400, { status: 'error', message: '질문을 조금 더 자세히 적어 주세요.' });
-    if (question.length > MAX_LEN) return send(400, { status: 'error', message: `질문은 ${MAX_LEN}자까지 쓸 수 있어요.` });
+    const raw = String((body && body.question) || '').replace(/\s+/g, ' ').trim();
+    if (raw.length < 4) return send(400, { status: 'error', message: '질문을 조금 더 자세히 적어 주세요.' });
+    if (raw.length > MAX_LEN) return send(400, { status: 'error', message: `질문은 ${MAX_LEN}자까지 쓸 수 있어요.` });
 
     const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
     const lim = limited(ip);
     if (lim) return send(429, { status: 'error', message: lim });
+
+    // 전화번호·주민번호 같은 번호는 찾기·AI·기록 모두에서 가려요
+    const question = qlog.mask(raw);
+    // 질문 번호를 받고, 담당자가 검토한 아주 비슷한 질문이 있으면 그 답을 바로 보여 줘요
+    const pre = await LOG.begin(question, SCREEN);
+    if (pre.reused) {
+        const payload = LOG.reusePayload(pre.reused, splitParts);
+        payload.log_no = pre.no;
+        await LOG.save(pre, { question, screen: SCREEN, payload, reusedFrom: pre.reused.no });
+        return send(200, payload);
+    }
+    // 이 아래에서 보내는 답은 모두 기록해요 (기록이 안 돼도 답은 그대로 나가요)
+    const sendRaw = send;
+    send = async (code, obj) => {
+        if (pre.id && code === 200) { obj.log_no = pre.no; await LOG.save(pre, { question, screen: SCREEN, payload: obj }); }
+        return sendRaw(code, obj);
+    };
 
     let found;
     try { found = retrieve(question); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
@@ -282,4 +302,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { buildOpenAIRequest, answerOpenAI, WEB_DOMAINS, withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };
+module.exports._test = { LOG, SCREEN, buildOpenAIRequest, answerOpenAI, WEB_DOMAINS, withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };

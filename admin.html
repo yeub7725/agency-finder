@@ -274,7 +274,8 @@
       <div id="kw-cost" class="guide" hidden></div>
       <div id="emb-status" class="guide"></div>
       <div class="bar"><i id="emb-bar"></i></div>
-      <div class="tools"><button class="btn" id="emb-go" type="button">만들기 · 이어 만들기</button><button class="btn sub" id="emb-redo" type="button">처음부터 다시 만들기</button></div>
+      <div class="tools"><button class="btn" id="emb-go" type="button">만들기 · 이어 만들기</button><button class="btn sub" id="emb-redo" type="button">처음부터 다시 만들기</button><button class="btn sub" id="kw-check" type="button" hidden>Claude 키 점검</button></div>
+      <div class="result" id="kw-check-out" hidden></div>
       <div class="result" id="emb-result"></div>
       <div class="guide" id="kw-guide" hidden><ul>
         <li>만들기를 누르면 올린 법령 조문 하나하나에 대해 Claude Haiku가 <strong>핵심 키워드·동의어</strong>와 <strong>사람들이 실제로 물어볼 만한 쉬운 상황 표현</strong>을 만들어 저장소에 넣어요. rebp-3·rebp-4가 함께 써요.</li>
@@ -315,7 +316,7 @@
     return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw }, body: JSON.stringify(Object.assign({ site: site }, body)) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, message: '서버 답을 읽지 못했어요 (' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; }); })
       .then(function (j) {
-        if (!j.ok) { if (j._status === 401) logout(j.message); throw new Error(j.message || '요청을 처리하지 못했어요.'); }
+        if (!j.ok) { if (j._status === 401) logout(j.message); var err = new Error(j.message || '요청을 처리하지 못했어요.'); err.data = j; throw err; }
         return j;
       });
   }
@@ -721,7 +722,7 @@
   function embShow(s) {
     embMode = s.mode === 'claude' ? 'claude' : 'embed';
     var kw = embMode === 'claude';
-    $('kw-guide').hidden = !kw; $('emb-guide').hidden = kw; $('kw-cost').hidden = !kw;
+    $('kw-guide').hidden = !kw; $('emb-guide').hidden = kw; $('kw-cost').hidden = !kw; $('kw-check').hidden = !kw;
     if (kw) {
       embLeft = s.left;
       $('emb-title').textContent = 'Claude로 조문 키워드 만들기';
@@ -769,8 +770,30 @@
         return step(false);
       });
     }
-    step(true).catch(function (e) { out.className = 'result err'; out.textContent = e.message; embStatus(); })
+    step(true).catch(function (e) { out.className = 'result err'; out.textContent = e.message; if (e.data && (e.data.check || e.data.error)) kwCheckShow(e.data.check, e.data.error); embStatus(); })
       .then(function () { embRunning = false; $('emb-redo').disabled = false; });
+  }
+  // 키 값은 보이지 않고 모양만 보여 줘요
+  function kwCheckShow(c, err) {
+    var box = $('kw-check-out'); box.hidden = false; box.innerHTML = '';
+    function line(t, bad) { box.appendChild(el('div', bad ? 'err' : null, t)); }
+    if (err) line('Anthropic이 돌려준 오류: ' + [err.status, err.type].filter(Boolean).join(' ') + (err.message ? ' · ' + err.message : ''), true);
+    if (!c) return;
+    var k = c.key || {};
+    line('키 있음: ' + (k.present ? '예' : '아니요'), !k.present);
+    if (k.present) {
+      line('길이: ' + k.length + '자' + (k.rawLength !== k.length ? ' (붙여 넣은 그대로는 ' + k.rawLength + '자)' : ''));
+      line('sk-ant-로 시작: ' + (k.startsAnt ? '예' : '아니요') + (k.looksOther ? ' · 다른 서비스(OpenAI 등) 키처럼 보여요' : ''), !k.startsAnt);
+      var extra = [];
+      if (k.spaces) extra.push('앞뒤 공백'); if (k.newline) extra.push('줄바꿈'); if (k.quotes) extra.push('따옴표'); if (k.name) extra.push("'ANTHROPIC_API_KEY=' 글자");
+      line(extra.length ? '붙여 넣은 값에 ' + extra.join('·') + '이 섞여 있어요. 코드에서 걷어 내고 써요.' : '앞뒤 공백·따옴표·줄바꿈 없음');
+    }
+    if (c.ok) line('점검 결과: 키와 모델(' + c.model + ') 모두 정상이에요.');
+    else if (c.type !== 'no_key') line('점검 결과: ' + [c.status, c.type].filter(Boolean).join(' ') + (c.message ? ' · ' + c.message : ''), true);
+  }
+  function kwCheck() {
+    var box = $('kw-check-out'); box.hidden = false; box.textContent = '점검하는 중이에요…';
+    api({ action: 'claude_check' }).then(function (c) { kwCheckShow(c); }).catch(function (e) { box.textContent = e.message; });
   }
   function tryQuestion(q) {
     var out = $('try-out'); out.innerHTML = ''; out.appendChild(el('p', 'guide', '찾는 중이에요…'));
@@ -826,6 +849,7 @@
   $('d-ul').addEventListener('click', function () { $('d-file').value = ''; $('d-file').click(); });
   $('d-file').addEventListener('change', function () { if (this.files[0]) dictUpload(this.files[0]); });
   $('emb-go').addEventListener('click', function () { embBuild(false); });
+  $('kw-check').addEventListener('click', kwCheck);
   $('emb-redo').addEventListener('click', function () { embBuild(true); });
   $('try-form').addEventListener('submit', function (e) { e.preventDefault(); var q = $('try-q').value.trim(); if (q) tryQuestion(q); });
   // ---------- 접는 칸 ----------

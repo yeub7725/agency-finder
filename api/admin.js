@@ -28,6 +28,23 @@ function meaningMode(env = process.env) {
     return ec.on && ec.key && openai ? 'embed' : 'claude';
 }
 
+// Claude 오류를 알아듣기 쉬운 말로 (Anthropic이 돌려준 종류·글은 화면에 따로 보여 줘요)
+function claudeErrText(x) {
+    const m = String(x.message || '');
+    if (x.status === 401 || x.type === 'authentication_error') return { code: 'bad_key', message: 'Anthropic이 키를 받지 않았어요(인증 오류). 키가 지워졌거나, 복사가 덜 됐거나, 다른 키일 수 있어요. 아래 키 점검을 봐 주세요.' };
+    if (x.status === 403 || x.type === 'permission_error') return { code: 'permission', message: '키는 맞지만 이 모델을 쓸 권한이 없어요(권한 오류). Claude Console에서 키의 워크스페이스·조직 설정을 봐 주세요.' };
+    if (/credit balance|billing|purchase credits/i.test(m)) return { code: 'credit', message: 'Claude 크레딧이 부족해요. Claude Console의 Billing에서 잔액을 확인해 주세요. 이미 만든 조문은 남아 있어요.' };
+    if (x.status === 404 || x.type === 'not_found_error') return { code: 'model', message: '모델 이름을 Anthropic이 모른대요. KEYWORD_MODEL·CHECK_MODEL 환경변수를 확인해 주세요.' };
+    if (x.status === 429 || x.type === 'rate_limit_error') return { code: 'quota', message: '잠시 너무 많이 보냈어요(요청 한도). 1분쯤 뒤에 다시 누르면 이어서 해요.' };
+    if (x.status === 529 || x.type === 'overloaded_error' || x.status >= 500) return { code: 'busy_api', message: 'Claude 쪽이 지금 바빠요. 잠시 뒤에 다시 누르면 이어서 해요.' };
+    return { code: 'embed_error', message: '키워드를 만드는 중에 멈췄어요. 다시 누르면 만든 곳 다음부터 이어서 해요.' };
+}
+async function claudeCheck() {
+    const model = require('../lib/lawKeys').config().model;
+    try { return await require('../lib/claudeAsk').diagnose(process.env, model); }
+    catch (e) { return { ok: false, type: 'check_error', message: String(e.message || '').slice(0, 200) }; }
+}
+
 function same(a, b) {
     const x = crypto.createHash('sha256').update(String(a)).digest();
     const y = crypto.createHash('sha256').update(String(b)).digest();
@@ -140,16 +157,17 @@ async function handler(req, res) {
         }
         // 뜻으로 찾기 준비: OpenAI 임베딩(LLM_PROVIDER·CHECK가 openai이고 EMBED가 켜져 있을 때) 또는 Claude 조문 키워드
         if (action === 'embed_status') return send(200, Object.assign({ ok: true }, meaningMode() === 'embed' ? await askData().emb.status() : await askData().kw.status()));
+        // Claude 키·모델 점검 (모델 정보만 묻는 요청이라 비용 없음). 키 값은 보이지 않고 모양만 알려 줘요
+        if (action === 'claude_check') return send(200, Object.assign({ ok: true }, await claudeCheck()));
         if (action === 'embed_build' && meaningMode() === 'claude') {
             try {
                 return send(200, Object.assign({ ok: true }, await askData().kw.build({ restart: !!body.restart })));
             } catch (e) {
-                console.error('keyword build', e.message);
-                if (e.code === 'no_key') return send(200, { ok: false, code: 'no_key', message: 'rebp-4 프로젝트에 ANTHROPIC_API_KEY가 없어요.' });
+                console.error('keyword build', e.status || '', e.message);
+                if (e.code === 'no_key') return send(200, { ok: false, code: 'no_key', message: 'rebp-4 프로젝트에 ANTHROPIC_API_KEY가 없어요. 넣은 뒤 다시 배포(Redeploy)해야 적용돼요.', check: await claudeCheck() });
                 if (e.code === 'busy') return send(200, { ok: false, code: 'busy', message: '다른 창에서 만들고 있어요. 잠시 뒤에 다시 눌러 주세요.' });
-                if (e.status === 401) return send(200, { ok: false, code: 'bad_key', message: 'Claude 키가 맞지 않아요. rebp-4의 ANTHROPIC_API_KEY를 확인해 주세요.' });
-                if (e.status === 429 || e.status === 529 || /credit|billing/i.test(e.message)) return send(200, { ok: false, code: 'quota', message: 'Claude가 지금 요청을 받지 않았어요(사용량·크레딧 확인). 이미 만든 조문은 남아 있으니 잠시 뒤에 다시 눌러 주세요.' });
-                return send(200, { ok: false, code: 'embed_error', message: '키워드를 만드는 중에 멈췄어요. 다시 누르면 만든 곳 다음부터 이어서 해요.' });
+                const info = require('../lib/claudeAsk').errInfo(e);
+                return send(200, Object.assign({ ok: false, error: info, check: await claudeCheck() }, claudeErrText(info)));
             }
         }
         if (action === 'embed_build') {

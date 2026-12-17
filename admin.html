@@ -864,8 +864,12 @@
     $('g-bar-box').hidden = false; $('g-bar').style.width = '0';
     $('g-build').textContent = SITES[site] + ' 질문 기록을 묶음으로 옮기는 중이에요. 창을 닫아도 다시 열면 이어서 해요.';
     var sum = { added: 0, joined: 0, cand: 0, script: 0 }, all = lastStats.total || 1;
+    var tries = 0;
     function step(cursor) {
       return api({ action: 'group_build', cursor: cursor }).then(function (j) {
+        // 질문창이 먼저 만들고 있으면 잠시 기다렸다가 다시 봐요
+        if (j.busy && tries++ < 20) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return step(0); });
+        if (j.busy) throw new Error('다른 곳에서 묶음을 만드는 중이에요. 잠시 뒤에 다시 열어 주세요.');
         ['added', 'joined', 'cand', 'script'].forEach(function (k) { sum[k] += j[k] || 0; });
         $('g-bar').style.width = Math.min(100, Math.round((all - (j.left || 0)) / all * 100)) + '%';
         if (!j.done) return step(j.cursor);

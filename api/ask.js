@@ -32,6 +32,14 @@ const lawMcp = require('../lib/lawMcp');
 const qlog = require('../lib/qlog');
 const LOG = require('../lib/qlogSite');   // 질문 기록과 검토된 답 다시 쓰기 (lib/qlog.js 위쪽 설명)
 // 질문 묶음을 뜻으로도 찾게 할 때만 (GROUP_EMBED=on, OpenAI 결제 뒤). 뜻으로 찾은 묶음은 후보로만 올라가요
+// 질문 묶음을 아직 안 만들었으면 첫 질문 때 만들어요 (rebp-4에는 상담 스크립트를 넣지 않아요)
+LOG.setGroupSource(() => ({
+    script: [],
+    cards: laws => {
+        const docs = laws ? loadData().ref.resolve(laws).docs : [];
+        return { grounds: docs.map(d => ({ title: d.title, text: d.text, url: d.url || '', from: d.from === 'pdf' ? 'pdf' : 'law', how: '직접 등록' })), precedents: [], web: [] };
+    }
+}));
 (() => { const ec = embed.config(); if (String(process.env.GROUP_EMBED || '').toLowerCase() === 'on' && ec.on && ec.key) LOG.setEmbed(text => embed.embedTexts([text], ec, { timeoutMs: 5000 }).then(r => r.vecs[0])); })();
 const SCREEN = '법령 질문';
 const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');

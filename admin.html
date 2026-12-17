@@ -62,6 +62,14 @@
   .add-grid .wide { grid-column: 1 / -1; }
   .add-grid #n-a { min-height: 150px; }
   @media (max-width: 900px) { .add-grid { grid-template-columns: 1fr; } }
+  button.btn.danger { background: var(--red); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .del-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .del-row input, .del-row textarea { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+  .del-row input { width: 130px; }
+  .del-row textarea { width: 100%; min-height: 44px; resize: vertical; }
+  td .pick { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--sub); margin-top: 4px; font-weight: 400; }
+  td .pick input { width: auto; }
 </style>
 </head>
 <body>
@@ -94,6 +102,8 @@
         <button class="btn" id="dl" type="button">엑셀 내려받기</button>
         <button class="btn sub" id="ul" type="button">엑셀 올리기</button>
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
+        <button class="btn sub" id="add-open" type="button" aria-expanded="false" aria-controls="add-card">등록하기</button>
+        <button class="btn sub" id="del-open" type="button" aria-expanded="false" aria-controls="del-card">기록 지우기</button>
       </div>
       <div class="result" id="io-result"></div>
       <div class="guide">
@@ -110,10 +120,13 @@
       </div>
     </section>
 
-    <section class="card" id="add-card">
-      <div class="tools">
-        <strong style="color:var(--blue)">새 질문·답 등록</strong>
-        <span class="guide">사이트에서 묻지 않은 질문도 답을 미리 적어 둘 수 있어요. 비슷한 질문이 오면 AI 없이 이 답이 바로 나가요.</span>
+    <section class="card" id="add-card" hidden>
+      <div class="card-head">
+        <div class="tools">
+          <strong style="color:var(--blue)">새 질문·답 등록</strong>
+          <span class="guide">사이트에서 묻지 않은 질문도 답을 미리 적어 둘 수 있어요. 비슷한 질문이 오면 AI 없이 이 답이 바로 나가요.</span>
+        </div>
+        <button class="btn sub" id="add-close" type="button">닫기</button>
       </div>
       <div class="add-grid">
         <label id="n-screen-wrap">화면 <select id="n-screen"></select></label>
@@ -129,6 +142,30 @@
         <input type="file" id="n-file" accept=".xlsx,.xls" hidden>
       </div>
       <div class="result" id="n-result"></div>
+    </section>
+
+    <section class="card" id="del-card" hidden>
+      <div class="card-head">
+        <div class="tools">
+          <strong style="color:var(--red)">질문 기록 지우기</strong>
+          <span class="guide">지금 고른 탭(사이트)의 기록만 지워요. 지운 기록은 되살릴 수 없으니, 먼저 위의 <strong>엑셀 내려받기</strong>로 보관해 두세요.</span>
+        </div>
+        <button class="btn sub" id="del-close" type="button">닫기</button>
+      </div>
+      <div class="del-row">
+        <label><input type="radio" name="del-how" value="range" checked> 번호 범위</label>
+        <input id="del-from" placeholder="R3-000001"> ~ <input id="del-to" placeholder="R3-000100">
+      </div>
+      <div class="del-row">
+        <label><input type="radio" name="del-how" value="ids"> 골라서</label>
+        <span class="guide">아래 표 번호 옆 '지우기 고르기'를 누르거나, 번호를 쉼표로 적어요.</span>
+        <textarea id="del-ids" placeholder="R3-000002, R3-000005"></textarea>
+      </div>
+      <div class="tools" style="margin-top:10px">
+        <button class="btn sub" id="del-check" type="button">지울 개수 보기</button>
+        <button class="btn danger" id="del-go" type="button" hidden>지우기</button>
+      </div>
+      <div class="result" id="del-result"></div>
     </section>
 
     <section class="card">
@@ -247,6 +284,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#views button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === view ? 'true' : 'false'); });
     $('view-log').hidden = view !== 'log'; $('view-dict').hidden = view !== 'dict'; $('view-meaning').hidden = view !== 'meaning';
     fillScreens();
+    var L = site.toUpperCase(); $('del-from').placeholder = L + '-000001'; $('del-to').placeholder = L + '-000100'; $('del-ids').placeholder = L + '-000002, ' + L + '-000005';
     if (view === 'dict') return loadDict();
     if (view === 'meaning') return embStatus();
     return load();
@@ -270,7 +308,11 @@
   }
   function row(r) {
     var tr = el('tr');
-    tr.appendChild(el('td', null, r.no));
+    var noTd = el('td', null, r.no), pk = el('label', 'pick'), pkBox = el('input'); pkBox.type = 'checkbox';
+    pkBox.checked = delIds().indexOf(r.no) >= 0;
+    pkBox.addEventListener('change', function () { pickDel(r.no, pkBox.checked); });
+    pk.appendChild(pkBox); pk.appendChild(document.createTextNode('지우기 고르기')); noTd.appendChild(pk);
+    tr.appendChild(noTd);
     tr.appendChild(el('td', null, r.at));
     tr.appendChild(el('td', null, screenName(r.screen)));
     var q = el('td'); q.appendChild(el('div', 'clip', r.question)); tr.appendChild(q);
@@ -664,7 +706,7 @@
     b.addEventListener('click', function () {
       var next = b.getAttribute('data-site');
       if (next === site) return;
-      site = next; sessionStorage.setItem('qlog-site', site); offset = 0; $('io-result').textContent = ''; $('d-result').textContent = ''; $('try-out').innerHTML = '';
+      site = next; sessionStorage.setItem('qlog-site', site); offset = 0; $('io-result').textContent = ''; $('d-result').textContent = ''; $('del-ids').value = ''; $('del-result').textContent = ''; delReset(); $('try-out').innerHTML = '';
       enter().catch(function (e) { alertErr(e); });
     });
   });
@@ -687,6 +729,65 @@
   $('emb-go').addEventListener('click', function () { embBuild(false); });
   $('emb-redo').addEventListener('click', function () { embBuild(true); });
   $('try-form').addEventListener('submit', function (e) { e.preventDefault(); var q = $('try-q').value.trim(); if (q) tryQuestion(q); });
+  // ---------- 접는 칸 ----------
+  function toggleCard(card, btn, open) {
+    $(card).hidden = !open; $(btn).setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) $(card).scrollIntoView({ block: 'nearest' });
+  }
+  $('add-open').addEventListener('click', function () { toggleCard('add-card', 'add-open', $('add-card').hidden); });
+  $('add-close').addEventListener('click', function () { toggleCard('add-card', 'add-open', false); });
+  $('del-open').addEventListener('click', function () { toggleCard('del-card', 'del-open', $('del-card').hidden); delReset(); });
+  $('del-close').addEventListener('click', function () { toggleCard('del-card', 'del-open', false); });
+
+  // ---------- 기록 지우기 ----------
+  var delPlan = null;
+  function delIds() { return $('del-ids').value.split(/[\s,]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function delHow() { var c = document.querySelector('input[name="del-how"]:checked'); return c ? c.value : 'range'; }
+  function delTarget() {
+    if (delHow() === 'ids') return { ids: delIds() };
+    return { from: $('del-from').value.trim(), to: $('del-to').value.trim() };
+  }
+  function delReset() { delPlan = null; $('del-go').hidden = true; }
+  function pickDel(no, on) {
+    var list = delIds().filter(function (x) { return x !== no; });
+    if (on) list.push(no);
+    $('del-ids').value = list.join(', ');
+    document.querySelector('input[name="del-how"][value="ids"]').checked = true;
+    if ($('del-card').hidden) toggleCard('del-card', 'del-open', true);
+    delReset();
+  }
+  ['del-from', 'del-to', 'del-ids'].forEach(function (id) { $(id).addEventListener('input', delReset); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="del-how"]'), function (r) { r.addEventListener('change', delReset); });
+  $('del-check').addEventListener('click', function () {
+    var out = $('del-result'); out.className = 'result'; out.textContent = '세는 중이에요…'; delReset();
+    var t = delTarget();
+    if (t.ids && !t.ids.length) { out.className = 'result err'; out.textContent = '지울 번호를 적거나 표에서 골라 주세요.'; return; }
+    api(Object.assign({ action: 'remove_preview' }, t)).then(function (j) {
+      var lines = [];
+      if (!j.count) lines.push('지울 기록이 없어요.');
+      else {
+        lines.push(SITES[site] + ' 기록 ' + j.count + '개를 지워요 (' + j.first + (j.count > 1 ? ' ~ ' + j.last : '') + ').');
+        if (j.reviewed) lines.push('이 중 ' + j.reviewed + '개는 검토한 기록이라, 지우면 비슷한 질문에 그 답이 더는 안 나가요.');
+        lines.push('지운 기록은 되살릴 수 없어요. 보관이 필요하면 먼저 엑셀 내려받기를 해 주세요.');
+      }
+      if (j.notFound && j.notFound.length) lines.push('찾지 못한 번호 (이 탭 번호가 아니거나 이미 없음): ' + j.notFound.slice(0, 20).join(', '));
+      out.textContent = lines.join('\n');
+      if (j.count) { delPlan = { target: t, count: j.count }; $('del-go').hidden = false; $('del-go').textContent = j.count + '개 지우기'; }
+    }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; });
+  });
+  $('del-go').addEventListener('click', function () {
+    if (!delPlan) return;
+    var plan = delPlan, out = $('del-result');
+    if (!window.confirm(SITES[site] + ' 질문 기록 ' + plan.count + '개를 지울까요? 되살릴 수 없어요.')) return;
+    $('del-go').disabled = true; out.className = 'result'; out.textContent = '지우는 중이에요…';
+    api(Object.assign({ action: 'remove', expect: plan.count }, plan.target)).then(function (j) {
+      out.className = 'result ok'; out.textContent = j.removed + '개를 지웠어요. 새 질문은 지금까지 쓴 마지막 번호 다음부터 이어져요.';
+      $('del-ids').value = ''; delReset(); offset = 0;
+      return api({ action: 'stats' }).then(function (s) { showStats(s); return load(); });
+    }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; delReset(); })
+      .then(function () { $('del-go').disabled = false; });
+  });
+
   function alertErr(e) { $('io-result').className = 'result err'; $('io-result').textContent = e.message; }
   if (pw) enter().catch(function (e) { logout(e.message); });
 })();

@@ -60,6 +60,19 @@ async function handler(req, res) {
             if (body.rows.length > 500) return send(400, { ok: false, message: '한 번에 500줄까지 보낼 수 있어요.' });
             return send(200, Object.assign({ ok: true }, await LOG.add(body.rows, check, cardsFor(body.site))));
         }
+        // 질문 기록 지우기: 먼저 remove_preview 로 개수를 보고, remove 에 그 개수(expect)를 함께 보내야 지워요
+        if (action === 'remove_preview' || action === 'remove') {
+            const target = { from: body.from, to: body.to, ids: body.ids };
+            if (action === 'remove_preview') {
+                const r = await LOG.remove(target, true);
+                return r.error ? send(400, { ok: false, message: r.error }) : send(200, Object.assign({ ok: true }, r));
+            }
+            const pre = await LOG.remove(target, true);
+            if (pre.error) return send(400, { ok: false, message: pre.error });
+            if (Number(body.expect) !== pre.count) return send(409, { ok: false, message: '확인한 뒤 기록 수가 바뀌었어요 (' + body.expect + '개 → ' + pre.count + '개). 지울 개수 보기를 다시 눌러 주세요.' });
+            const r = await LOG.remove(target, false);
+            return send(200, Object.assign({ ok: true }, r));
+        }
         if (action === 'dict_list') return send(200, { ok: true, rows: await LOG.dictList() });
         // 질문 넣어 보기: 이 질문이면 어떤 조문이 왜 골라지는지 (기록은 남기지 않아요)
         if (action === 'try') {

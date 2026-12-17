@@ -70,6 +70,17 @@
   .del-row textarea { width: 100%; min-height: 44px; resize: vertical; }
   td .pick { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--sub); margin-top: 4px; font-weight: 400; }
   td .pick input { width: auto; }
+  .g-alts { margin-top: 6px; }
+  .g-alts .alt { display: flex; gap: 4px; align-items: flex-start; font-size: 12px; color: var(--sub); margin: 2px 0; }
+  .g-alts .alt span { flex: 1; }
+  .mini { font-size: 12px !important; padding: 3px 7px !important; }
+  .choice { border: 1px solid var(--line); border-radius: 4px; padding: 6px; margin: 4px 0; background: #fffbe6; }
+  .choice .clip { max-height: 120px; }
+  .tabs-pick label { display: block; font-size: 12px; }
+  .tabs-pick input { width: auto; }
+  .draft { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  .draft .clip { max-height: 120px; }
+  .pairs li { margin: 3px 0; }
 </style>
 </head>
 <body>
@@ -90,6 +101,7 @@
       <div class="stats" id="stats"></div>
     </section>
     <div class="views" role="tablist" id="views">
+      <button type="button" role="tab" data-view="group">질문 묶음</button>
       <button type="button" role="tab" data-view="log">질문 기록</button>
       <button type="button" role="tab" data-view="dict">상황 사전</button>
       <button type="button" role="tab" data-view="meaning">뜻으로 찾기 · 질문 넣어 보기</button>
@@ -178,6 +190,49 @@
     </section>
     </div>
 
+    <div id="view-group" hidden>
+    <section class="card">
+      <div id="g-build" class="guide"></div>
+      <div class="bar" id="g-bar-box" hidden><i id="g-bar"></i></div>
+      <div class="tools">
+        <select id="g-filter"><option value="need">고를 것 · 재검토</option><option value="open">검토 안 한 묶음</option><option value="ok">검토한 묶음</option><option value="off">쓰지 않음</option><option value="">전체</option></select>
+        <button class="btn sub" id="g-new" type="button">새 묶음 추가</button>
+        <button class="btn sub" id="g-tidy" type="button">전체 다시 정리</button>
+        <button class="btn sub" id="g-script" type="button">상담 스크립트 다시 넣기</button>
+      </div>
+      <div class="result" id="g-result"></div>
+      <div class="guide">
+        <ul>
+          <li><strong>묶음</strong>은 뜻이 같은 질문 모음이에요. 대표 질문, 다른 표현, 대표 답, 근거 조문을 한 번만 정하면 그 묶음의 모든 질문에 써요.</li>
+          <li>새 질문이 오면 대표 질문·다른 표현과 견줘요. 아주 비슷하면(0.9 이상) 그 묶음에 들어가고, 조금 비슷하면(0.8~0.9) 아래 <strong>넣을까요?</strong> 후보로 올라와요. 그보다 덜 비슷하면 새 묶음이 돼요.</li>
+          <li>답할 때: 거의 같은 질문(0.95 이상)은 검토된 대표 답을 그대로 보여 줘요. 조금 비슷하면(0.8~0.95) AI가 대표 답을 참고해 다듬어요. AI 키가 없으면 대표 답을 그대로 보여 줘요.</li>
+          <li>검토하지 않은 AI 답은 다시 쓰지 않아요. 대표 답을 적고 저장해야 쓰여요. 빈칸이면 가장 최근 AI 답을 참고로 보여 드려요.</li>
+          <li>같은 묶음에 서로 다른 고친 답이 있으면 <strong>대표 답 고르기</strong>가 떠요. 고르기 전에는 그 묶음 답을 쓰지 않아요.</li>
+          <li>rebp-3 <strong>화면</strong>을 고르지 않으면 공통이라 어느 탭에서 물어도 써요. 역할마다 답이 다를 때만 탭을 골라요. 공통 묶음과 탭 묶음이 함께 맞으면 탭 묶음을 먼저 써요.</li>
+          <li>대표 답을 바꾸면 같은 조문을 쓰는 다른 묶음에 <strong>재검토 필요</strong>가 붙어요. 법령 PDF 내용이 바뀌어도 붙어요. 확인했으면 <strong>확인함</strong>을 눌러요.</li>
+          <li><strong>전체 다시 정리</strong>는 후보와 아직 안 묶인 기록을 다시 견주고, 서로 비슷한 묶음 짝을 보여 줘요. 매일 할 필요는 없어요.</li>
+          <li>기준 점수(0.9 · 0.8 · 0.95)는 기본값이에요. Vercel 환경변수 GROUP_JOIN, REUSE_MIN, REUSE_DIRECT로 바꿀 수 있어요.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="card" id="c-card" hidden>
+      <p><strong>이 묶음에 넣을까요?</strong> <span class="guide">조금 비슷한 질문이에요. 넣기를 누르면 그 묶음의 다른 표현이 되고, 따로 두기를 누르면 새 묶음이 돼요.</span></p>
+      <div class="wrap"><table>
+        <colgroup><col style="width:110px"><col style="width:30%"><col style="width:90px"><col style="width:30%"><col style="width:150px"></colgroup>
+        <thead><tr><th>기록</th><th>새 질문</th><th>비슷함</th><th>묶음</th><th></th></tr></thead>
+        <tbody id="c-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <div class="pager"><button class="btn sub" id="g-prev" type="button">이전</button><span id="g-page"></span><button class="btn sub" id="g-next" type="button">다음</button></div>
+      <div class="wrap"><table>
+        <colgroup><col style="width:110px"><col style="width:22%"><col style="width:32%"><col style="width:15%"><col style="width:110px"><col style="width:12%"><col style="width:120px"></colgroup>
+        <thead><tr><th>묶음</th><th>대표 질문 · 다른 표현</th><th>대표 답</th><th>근거 조문</th><th>화면</th><th>메모</th><th></th></tr></thead>
+        <tbody id="g-rows"></tbody>
+      </table></div>
+    </section>
+    </div>
+
     <div id="view-dict" hidden>
     <section class="card">
       <div class="tools">
@@ -241,7 +296,7 @@
   // rebp-3은 탭(화면)마다 답을 따로 둘 수 있어요. 모든 화면 = 어느 탭에서 물어도 나감
   var SCREENS = { r3: ['모든 화면', '매도인', '법인(매도)', '매수인', '법인(매수)', '중개사'], r4: ['모든 화면'] };
   function screenName(v) { return v === '*' ? '모든 화면' : (v || ''); }
-  var view = ['log', 'dict', 'meaning'].indexOf(sessionStorage.getItem('qlog-view')) >= 0 ? sessionStorage.getItem('qlog-view') : 'log';
+  var view = ['group', 'log', 'dict', 'meaning'].indexOf(sessionStorage.getItem('qlog-view')) >= 0 ? sessionStorage.getItem('qlog-view') : 'log';
   var pw = sessionStorage.getItem('qlog-pw') || '', offset = 0, PAGE = 50, total = 0;
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -282,17 +337,19 @@
   function showView() {
     sessionStorage.setItem('qlog-view', view);
     Array.prototype.forEach.call(document.querySelectorAll('#views button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === view ? 'true' : 'false'); });
-    $('view-log').hidden = view !== 'log'; $('view-dict').hidden = view !== 'dict'; $('view-meaning').hidden = view !== 'meaning';
+    $('view-group').hidden = view !== 'group'; $('view-log').hidden = view !== 'log'; $('view-dict').hidden = view !== 'dict'; $('view-meaning').hidden = view !== 'meaning';
     fillScreens();
     var L = site.toUpperCase(); $('del-from').placeholder = L + '-000001'; $('del-to').placeholder = L + '-000100'; $('del-ids').placeholder = L + '-000002, ' + L + '-000005';
     if (view === 'dict') return loadDict();
     if (view === 'meaning') return embStatus();
+    if (view === 'group') return groupView();
     return load();
   }
   function showStats(s) {
     total = s.total;
     var box = $('stats'); box.innerHTML = '';
-    [['전체 기록', s.total], ['검토 안 한 기록', s.open], ['다시 쓰는 검토된 답', s.reusable], ['고친 근거', s.hints || 0], ['상황 사전', s.dict || 0]].forEach(function (x) {
+    lastStats = s;
+    [['전체 기록', s.total], ['검토 안 한 기록', s.open], ['질문 묶음', s.built ? (s.groups || 0) : '아직 안 만듦'], ['넣을까요 후보', s.cands || 0], ['다시 쓰는 검토된 답', s.reusable], ['고친 근거', s.hints || 0], ['상황 사전', s.dict || 0]].forEach(function (x) {
       var span = el('span', null, x[0]); span.appendChild(el('b', null, String(x[1]))); box.appendChild(span);
     });
     box.appendChild(el('span', 'guide', '보관 한도 ' + (s.max ? s.max + '건' : '없음') + ' · 비슷함 기준 ' + s.min));
@@ -321,6 +378,7 @@
     var tag = el('span', 'tag' + (r.result === 'reused' ? ' reused' : /error|blocked|no_key/.test(r.result) ? ' warn' : ''), RESULT[r.result] || r.result);
     a.appendChild(tag);
     if (r.reused_from) a.appendChild(el('span', 'tag', r.reused_from + '에서'));
+    if (r.group) a.appendChild(el('span', 'tag', r.group.no ? '묶음 ' + (r.group.merged || r.group.no) : '후보 → ' + r.group.cand));
     a.appendChild(el('div', 'clip', r.answer || '')); tr.appendChild(a);
     var st = el('select');
     ['', '그대로', '수정', '쓰지 않음'].forEach(function (v) { var o = el('option', null, v || '(안 봄)'); o.value = v; st.appendChild(o); });
@@ -706,7 +764,7 @@
     b.addEventListener('click', function () {
       var next = b.getAttribute('data-site');
       if (next === site) return;
-      site = next; sessionStorage.setItem('qlog-site', site); offset = 0; $('io-result').textContent = ''; $('d-result').textContent = ''; $('del-ids').value = ''; $('del-result').textContent = ''; delReset(); $('try-out').innerHTML = '';
+      site = next; sessionStorage.setItem('qlog-site', site); offset = 0; $('io-result').textContent = ''; $('d-result').textContent = ''; $('del-ids').value = ''; $('del-result').textContent = ''; delReset(); $('try-out').innerHTML = ''; gOffset = 0; $('g-result').textContent = '';
       enter().catch(function (e) { alertErr(e); });
     });
   });
@@ -786,6 +844,201 @@
       return api({ action: 'stats' }).then(function (s) { showStats(s); return load(); });
     }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; delReset(); })
       .then(function () { $('del-go').disabled = false; });
+  });
+
+  // ---------- 질문 묶음 ----------
+  var lastStats = {}, gOffset = 0, G_PAGE = 30, gTotal = 0, building = false;
+  var TABS3 = ['매도인', '법인(매도)', '매수인', '법인(매수)', '중개사'];
+  var NEED = ['대표 답 고르기', '재검토 필요', '검토 안 함', '검토함', '쓰지 않음'];
+  function gMsg(text, cls) { $('g-result').className = 'result' + (cls ? ' ' + cls : ''); $('g-result').textContent = text; }
+  function groupView() {
+    $('g-script').hidden = site !== 'r3';
+    if (!lastStats.built) return buildGroups();
+    $('g-build').textContent = '묶음을 만든 때: ' + lastStats.built + ' · 이 탭(' + SITES[site] + ') 질문만 묶어요.';
+    return Promise.all([loadGroups(), loadCands()]);
+  }
+  // 처음 한 번: 지금까지의 기록을 묶음으로 옮겨요 (기록은 지우지 않아요). rebp-3은 상담 스크립트도 넣어요
+  function buildGroups() {
+    if (building) return Promise.resolve();
+    building = true;
+    $('g-bar-box').hidden = false; $('g-bar').style.width = '0';
+    $('g-build').textContent = SITES[site] + ' 질문 기록을 묶음으로 옮기는 중이에요. 창을 닫아도 다시 열면 이어서 해요.';
+    var sum = { added: 0, joined: 0, cand: 0, script: 0 }, all = lastStats.total || 1;
+    function step(cursor) {
+      return api({ action: 'group_build', cursor: cursor }).then(function (j) {
+        ['added', 'joined', 'cand', 'script'].forEach(function (k) { sum[k] += j[k] || 0; });
+        $('g-bar').style.width = Math.min(100, Math.round((all - (j.left || 0)) / all * 100)) + '%';
+        if (!j.done) return step(j.cursor);
+      });
+    }
+    return step(0).then(function () {
+      building = false; $('g-bar-box').hidden = true;
+      gMsg('묶음을 만들었어요. 새 묶음 ' + sum.added + '개' + (sum.script ? ' (상담 스크립트 ' + sum.script + '개 포함)' : '') + ', 같은 묶음에 들어간 질문 ' + sum.joined + '개, 넣을까요 후보 ' + sum.cand + '개. 기존 기록과 검토 내용은 그대로 있어요.', 'ok');
+      return api({ action: 'stats' }).then(function (s) { showStats(s); return groupView(); });
+    }).catch(function (e) { building = false; $('g-build').textContent = ''; gMsg(e.message + ' 다시 이 화면을 열면 이어서 해요.', 'err'); });
+  }
+  function loadGroups() {
+    $('g-rows').innerHTML = '';
+    return api({ action: 'group_list', offset: gOffset, limit: G_PAGE, filter: $('g-filter').value }).then(function (j) {
+      gTotal = j.total;
+      var c = j.counts;
+      var opt = $('g-filter').options;
+      opt[0].textContent = '고를 것 · 재검토 (' + (c.choose + c.review) + ')'; opt[1].textContent = '검토 안 한 묶음 (' + c.open + ')'; opt[2].textContent = '검토한 묶음 (' + c.ok + ')'; opt[3].textContent = '쓰지 않음 (' + c.off + ')'; opt[4].textContent = '전체 (' + c.all + ')';
+      $('g-page').textContent = gTotal ? (gOffset + 1) + '–' + Math.min(gOffset + G_PAGE, gTotal) + ' / ' + gTotal : '이 목록에 묶음이 없어요';
+      $('g-prev').disabled = gOffset <= 0; $('g-next').disabled = gOffset + G_PAGE >= gTotal;
+      j.rows.forEach(function (g) { $('g-rows').appendChild(groupRow(g)); });
+    });
+  }
+  function groupRow(g) {
+    var tr = el('tr'); if (!g.no) tr.className = 'new';
+    var noTd = el('td');
+    noTd.appendChild(el('div', null, g.no || '새 묶음'));
+    if (g.no) {
+      noTd.appendChild(el('span', 'tag' + (g.need <= 1 ? ' warn' : g.need === 3 ? ' reused' : ''), NEED[g.need]));
+      noTd.appendChild(el('div', 'guide', '질문 ' + (g.count || 0) + '개'));
+      if (g.src === 'script') noTd.appendChild(el('span', 'tag', '상담 스크립트'));
+      if (g.review) noTd.appendChild(el('div', 'err', g.review));
+    }
+    tr.appendChild(noTd);
+    // 대표 질문·다른 표현
+    var qTd = el('td'), q = el('textarea'); q.value = g.q || ''; q.style.minHeight = '50px'; qTd.appendChild(q);
+    qTd.appendChild(el('div', 'guide', '다른 표현 (한 줄에 하나)'));
+    var alts = el('textarea'); alts.value = (g.alts || []).join('\n'); qTd.appendChild(alts);
+    if (g.no && (g.alts || []).length) {
+      var box = el('div', 'g-alts');
+      g.alts.forEach(function (a) {
+        var line = el('div', 'alt'); line.appendChild(el('span', null, a));
+        var b = el('button', 'btn sub mini', '빼기'); b.type = 'button'; b.title = '이 표현을 새 묶음으로 떼어 내요';
+        b.addEventListener('click', function () { api({ action: 'group_split', id: g.no, alt: a }).then(function (j) { gMsg('"' + a + '"을 새 묶음 ' + j.no + '로 떼어 냈어요.', 'ok'); return loadGroups(); }).catch(function (e) { gMsg(e.message, 'err'); }); });
+        line.appendChild(b); box.appendChild(line);
+      });
+      qTd.appendChild(box);
+    }
+    tr.appendChild(qTd);
+    // 대표 답
+    var aTd = el('td');
+    (g.choices || []).forEach(function (c) {
+      var ch = el('div', 'choice'); ch.appendChild(el('div', 'guide', c.from + '의 답'));
+      ch.appendChild(el('div', 'clip', c.answer));
+      var pick = el('button', 'btn mini', '이 답으로'); pick.type = 'button';
+      pick.addEventListener('click', function () { api({ action: 'group_choose', id: g.no, from: c.from }).then(function () { gMsg(g.no + ' 대표 답을 ' + c.from + '의 답으로 정했어요.', 'ok'); return refreshGroups(); }).catch(function (e) { gMsg(e.message, 'err'); }); });
+      ch.appendChild(pick); aTd.appendChild(ch);
+    });
+    if ((g.choices || []).length) aTd.appendChild(el('div', 'guide', '대표 답 고르기: 위에서 하나를 고르거나, 아래에 직접 적고 저장해요.'));
+    var ans = el('textarea'); ans.value = g.answer || ''; ans.style.minHeight = '110px'; ans.placeholder = '대표 답 (비우면 이 묶음 답은 쓰지 않아요)'; aTd.appendChild(ans);
+    if (!g.answer && g.draft) {
+      var d = el('div', 'draft'); d.appendChild(el('div', null, '가장 최근 AI 답 (' + g.draft_from + ', 검토 전)'));
+      d.appendChild(el('div', 'clip', g.draft));
+      var use = el('button', 'btn sub mini', '이 답을 칸에 넣기'); use.type = 'button';
+      use.addEventListener('click', function () { ans.value = g.draft; });
+      d.appendChild(use); aTd.appendChild(d);
+    }
+    if (g.answer_from && g.answer) aTd.appendChild(el('div', 'guide', '답 출처: ' + g.answer_from + (g.reviewed_at ? ' · ' + g.reviewed_at : '')));
+    tr.appendChild(aTd);
+    var lw = el('textarea'); lw.value = g.laws || ''; lw.placeholder = '예: 부동산 거래신고 등에 관한 법률 제6조'; var lwTd = el('td'); lwTd.appendChild(lw); tr.appendChild(lwTd);
+    // 화면 (rebp-3만): 고르지 않으면 공통
+    var tTd = el('td'), picks = [];
+    if (site === 'r3') {
+      var tp = el('div', 'tabs-pick');
+      TABS3.forEach(function (t) { var l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = t; c.checked = (g.tabs || []).indexOf(t) >= 0; picks.push(c); l.appendChild(c); l.appendChild(document.createTextNode(' ' + t)); tp.appendChild(l); });
+      tTd.appendChild(tp); tTd.appendChild(el('div', 'guide', '안 고르면 공통'));
+    } else tTd.appendChild(el('div', 'guide', '공통'));
+    var st = el('select'); [['', '쓰기'], ['off', '쓰지 않음']].forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; st.appendChild(o); });
+    st.value = g.state === 'off' ? 'off' : ''; st.style.marginTop = '6px'; tTd.appendChild(st);
+    tr.appendChild(tTd);
+    var mm = el('textarea'); mm.value = g.memo || ''; var mmTd = el('td'); mmTd.appendChild(mm); tr.appendChild(mmTd);
+    var bTd = el('td'), info = el('div', 'saved');
+    var save = el('button', 'btn', '저장'); save.type = 'button';
+    save.addEventListener('click', function () {
+      save.disabled = true; info.textContent = '';
+      var tabs = picks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      api({ action: 'group_save', rows: [{ id: g.no || '', q: q.value, alts: alts.value, answer: ans.value, laws: lw.value, memo: mm.value, tabs: tabs, state: st.value }] })
+        .then(function (j) {
+          if (j.bad && j.bad.length) { info.className = 'err'; info.textContent = j.bad[0].why; return; }
+          info.className = 'saved';
+          info.textContent = j.added.length ? j.added[0] + ' 묶음을 만들었어요' : j.changed.length ? '저장함' : '바뀐 것 없음';
+          if (j.flagged && j.flagged.length) info.textContent += '. 같은 조문을 쓰는 ' + j.flagged.join(', ') + '에 재검토 필요를 붙였어요';
+          if (j.added.length) return refreshGroups();
+        })
+        .catch(function (e) { info.className = 'err'; info.textContent = e.message; })
+        .then(function () { save.disabled = false; });
+    });
+    bTd.appendChild(save);
+    if (g.no && g.review) {
+      var ok = el('button', 'btn sub mini', '확인함'); ok.type = 'button'; ok.style.marginTop = '6px';
+      ok.title = '답이 그대로 맞으면 눌러요. 재검토 필요 표시가 없어져요';
+      ok.addEventListener('click', function () { api({ action: 'group_check', id: g.no }).then(function () { gMsg(g.no + ' 재검토를 마쳤어요.', 'ok'); return refreshGroups(); }).catch(function (e) { gMsg(e.message, 'err'); }); });
+      bTd.appendChild(ok);
+    }
+    if (g.no) {
+      var mg = el('input'); mg.placeholder = '합칠 묶음 번호'; mg.style.marginTop = '8px';
+      var mb = el('button', 'btn sub mini', '여기에 합치기'); mb.type = 'button'; mb.title = '이 묶음을 적은 번호의 묶음에 합쳐요';
+      mb.addEventListener('click', function () {
+        var into = mg.value.trim(); if (!into) { info.className = 'err'; info.textContent = '합칠 묶음 번호를 적어 주세요'; return; }
+        if (!window.confirm(g.no + ' 묶음을 ' + into + '에 합칠까요? 질문 수와 표현이 ' + into + '로 옮겨가요.')) return;
+        mergeGroups(g.no, into);
+      });
+      bTd.appendChild(mg); bTd.appendChild(mb);
+    }
+    bTd.appendChild(info);
+    tr.appendChild(bTd);
+    return tr;
+  }
+  function mergeGroups(from, into) {
+    return api({ action: 'group_merge', from: from, into: into }).then(function (j) { gMsg(from + ' 묶음을 ' + j.into + '에 합쳤어요.', 'ok'); return refreshGroups(); }).catch(function (e) { gMsg(e.message, 'err'); });
+  }
+  function refreshGroups() { return api({ action: 'stats' }).then(function (s) { showStats(s); return Promise.all([loadGroups(), loadCands()]); }); }
+  function loadCands() {
+    $('c-rows').innerHTML = '';
+    return api({ action: 'cand_list', limit: 50 }).then(function (j) {
+      $('c-card').hidden = !j.rows.length;
+      j.rows.forEach(function (c) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, c.no));
+        var qt = el('td'); qt.appendChild(el('div', 'clip', c.q)); if (c.screen) qt.appendChild(el('span', 'tag', screenName(c.screen))); tr.appendChild(qt);
+        tr.appendChild(el('td', null, String(c.score) + (c.emb ? ' (뜻)' : '')));
+        var gt = el('td'); gt.appendChild(el('div', null, c.gno + ' ' + c.gq)); if (c.gans) gt.appendChild(el('div', 'clip guide', c.gans)); tr.appendChild(gt);
+        var bt = el('td');
+        var yes = el('button', 'btn mini', '넣기'), no = el('button', 'btn sub mini', '따로 두기'); yes.type = no.type = 'button'; no.style.marginLeft = '4px';
+        [[yes, true], [no, false]].forEach(function (x) {
+          x[0].addEventListener('click', function () {
+            yes.disabled = no.disabled = true;
+            api({ action: 'cand_decide', rid: c.rid, accept: x[1] }).then(function (r) { gMsg(c.no + (x[1] ? '을 ' + r.no + ' 묶음에 넣었어요.' : '을 새 묶음 ' + (r.no || '') + '으로 두었어요.'), 'ok'); return refreshGroups(); })
+              .catch(function (e) { gMsg(e.message, 'err'); yes.disabled = no.disabled = false; });
+          });
+        });
+        bt.appendChild(yes); bt.appendChild(no); tr.appendChild(bt);
+        $('c-rows').appendChild(tr);
+      });
+    });
+  }
+  $('g-filter').addEventListener('change', function () { gOffset = 0; loadGroups().catch(function (e) { gMsg(e.message, 'err'); }); });
+  $('g-prev').addEventListener('click', function () { gOffset = Math.max(0, gOffset - G_PAGE); loadGroups().catch(function (e) { gMsg(e.message, 'err'); }); });
+  $('g-next').addEventListener('click', function () { gOffset += G_PAGE; loadGroups().catch(function (e) { gMsg(e.message, 'err'); }); });
+  $('g-new').addEventListener('click', function () { $('g-rows').insertBefore(groupRow({ q: '', alts: [], answer: '', laws: '', memo: '', tabs: [] }), $('g-rows').firstChild); });
+  $('g-tidy').addEventListener('click', function () {
+    $('g-tidy').disabled = true; gMsg('다시 정리하는 중이에요…');
+    api({ action: 'group_tidy' }).then(function (j) {
+      gMsg('다시 정리했어요. 묶음에 들어간 질문 ' + j.joined + '개, 새 묶음 ' + j.newGroups + '개, 아직 후보 ' + j.stillCand + '개.' + (j.pairs.length ? ' 서로 비슷한 묶음 ' + j.pairs.length + '쌍이 있어요. 합칠지 골라 주세요.' : ''), 'ok');
+      if (j.pairs.length) {
+        var ul = el('ul', 'pairs');
+        j.pairs.forEach(function (p) {
+          var li = el('li', null, p.b + ' "' + p.bq + '" ↔ ' + p.a + ' "' + p.aq + '" (' + p.score + ') ');
+          var b = el('button', 'btn sub mini', p.b + '를 ' + p.a + '에 합치기'); b.type = 'button';
+          b.addEventListener('click', function () { if (window.confirm(p.b + ' 묶음을 ' + p.a + '에 합칠까요?')) { b.disabled = true; mergeGroups(p.b, p.a); } });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        $('g-result').appendChild(ul);
+      }
+      return refreshGroups();
+    }).catch(function (e) { gMsg(e.message, 'err'); }).then(function () { $('g-tidy').disabled = false; });
+  });
+  $('g-script').addEventListener('click', function () {
+    $('g-script').disabled = true;
+    api({ action: 'script_sync' }).then(function (j) {
+      gMsg('상담 스크립트: 새로 넣음 ' + j.added.length + '개' + (j.added.length ? ' (' + j.added.join(', ') + ')' : '') + ', 답이 바뀌어 고침 ' + j.changed.length + '개, 그대로 ' + j.same + '개. -Admin에서 고친 답은 건드리지 않아요.', 'ok');
+      return refreshGroups();
+    }).catch(function (e) { gMsg(e.message, 'err'); }).then(function () { $('g-script').disabled = false; });
   });
 
   function alertErr(e) { $('io-result').className = 'result err'; $('io-result').textContent = e.message; }

@@ -31,6 +31,8 @@ function leasePriority(law, artNo) {
 const lawMcp = require('../lib/lawMcp');
 const qlog = require('../lib/qlog');
 const LOG = require('../lib/qlogSite');   // 질문 기록과 검토된 답 다시 쓰기 (lib/qlog.js 위쪽 설명)
+// 질문 묶음을 뜻으로도 찾게 할 때만 (GROUP_EMBED=on, OpenAI 결제 뒤). 뜻으로 찾은 묶음은 후보로만 올라가요
+(() => { const ec = embed.config(); if (String(process.env.GROUP_EMBED || '').toLowerCase() === 'on' && ec.on && ec.key) LOG.setEmbed(text => embed.embedTexts([text], ec, { timeoutMs: 5000 }).then(r => r.vecs[0])); })();
 const SCREEN = '법령 질문';
 const { landlordOrder, landlordRules, askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
@@ -172,7 +174,7 @@ function buildMessages(question, grounds, precedents) {
 }
 
 // OpenAI 용: 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 주고, 세 부분(현행 법령 → 예상 결과 → AI 첨언)으로 답하게 해요
-function buildOpenAIRequest(question, grounds, precedents, web) {
+function buildOpenAIRequest(question, grounds, precedents, web, refer) {
     const src = [];
     grounds.forEach((g, i) => src.push(`[근거${i + 1}] ${g.title}\n${g.text}`));
     precedents.forEach((p, i) => src.push(p.level === 'lower'
@@ -188,9 +190,17 @@ function buildOpenAIRequest(question, grounds, precedents, web) {
         '자료로 질문에 답할 근거를 찾지 못하면 다른 말 없이 "근거 없음"이라고만 써.',
         FORMAT_RULES
     ].filter(Boolean).join('\n');
-    const input = `자료:\n${src.length ? src.join('\n\n') : '(관련 법령을 찾지 못했어요)'}\n\n질문: ${question}`;
-    return { instructions: rules, input };
+    const ref = referText(refer);
+    const input = `자료:\n${src.length ? src.join('\n\n') : '(관련 법령을 찾지 못했어요)'}${ref}\n\n질문: ${question}`;
+    return { instructions: rules + (ref ? '\n' + REFER_RULE : ''), input };
 }
+// 담당자가 검토한 비슷한 질문의 대표 답을 참고 자료로 붙여요 (질문 묶음, lib/qlog.js)
+const REFER_RULE = '[검토된 비슷한 질문]은 담당자가 확인한 답이야. 새 질문과 뜻이 같으면 그 답을 바탕으로, 다른 점만 고쳐서 같은 형식으로 답해. 그 답과 자료에 없는 내용은 덧붙이지 마.';
+function referText(refer) {
+    if (!refer || !String(refer.answer || '').trim()) return '';
+    return `\n\n[검토된 비슷한 질문] (${refer.no})\n질문: ${refer.q}\n답: ${refer.answer}`;
+}
+const NOTICE_REFER = no => '담당자가 검토한 비슷한 질문(' + no + ')의 답을 참고해 다듬은 답이에요.';
 
 // 시스템 지시를 못 받는 모델이 있어서, 그럴 땐 지시를 질문 앞에 붙여 한 번 더 보내요
 const mergeSystem = messages => [{ role: 'user', content: messages.map(m => m.content).join('\n\n') }];
@@ -235,17 +245,17 @@ function unknownCases(answer, precedents, grounds) {
 const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '', how: d.how || '' });
 
 // OpenAI: 사이트 자료(조문·판례)를 먼저 주고, 모자라면 웹 검색까지 해서 답해요
-async function answerOpenAI(send, question, grounds, precedents, cfg) {
+async function answerOpenAI(send, question, grounds, precedents, cfg, refer) {
     grounds = landlordOrder(question, grounds);
     const base = { grounds: grounds.map(pub), precedents: precedents.map(pub), web: [] };
-    // 맞는 조문·판례가 하나도 없으면 AI를 부르지 않아요 (비용도 아끼고, 엉뚱한 답도 막아요)
-    if (!grounds.length && !precedents.length) {
+    // 맞는 조문·판례가 하나도 없으면 AI를 부르지 않아요 (비용도 아끼고, 엉뚱한 답도 막아요). 검토된 비슷한 답이 있으면 그걸로 다듬어요
+    if (!grounds.length && !precedents.length && !refer) {
         return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: QC.NOT_FOUND }));
     }
     if (!cfg.key) return send(200, Object.assign(base, { status: 'no_key', answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' }));
     let r;
     try {
-        const req = buildOpenAIRequest(question, grounds, precedents, cfg.web);
+        const req = buildOpenAIRequest(question, grounds, precedents, cfg.web, refer);
         r = await askOpenAI(Object.assign(req, { cfg, timeoutMs: 40000 }));
     } catch (e) {
         console.error(e.message);
@@ -261,7 +271,10 @@ async function answerOpenAI(send, question, grounds, precedents, cfg) {
     if (bad.length) {
         return send(200, Object.assign(base, { status: 'blocked', answer: '', notice: '해석에 자료에 없는 판례 번호가 섞여 있어서 보여 드리지 않아요. 아래 근거를 직접 확인해 주세요.' }));
     }
-    return send(200, Object.assign(base, { status: 'ok', answer, parts: splitParts(answer), web, notice: web.length ? NOTICE_WEB : NOTICE_AI }));
+    const notice = web.length ? NOTICE_WEB : NOTICE_AI;
+    const out = { status: 'ok', answer, parts: splitParts(answer), web, notice: refer ? NOTICE_REFER(refer.no) + ' ' + notice : notice };
+    if (refer) out.referred = { no: refer.no, score: refer.score };
+    return send(200, Object.assign(base, out));
 }
 
 async function handler(req, res) {
@@ -287,6 +300,9 @@ async function handler(req, res) {
     const question = qlog.mask(raw);
     // 질문 번호를 받고, 담당자가 검토한 아주 비슷한 질문이 있으면 그 답을 바로 보여 줘요
     const pre = await LOG.begin(question, SCREEN);
+    const cfg = llmConfig();
+    // 비슷하지만 똑같지는 않은 묶음: AI 키가 없으면 검토된 대표 답을 그대로, 있으면 그 답을 참고로 다듬어요
+    if (!pre.reused && pre.refer && !(cfg.provider === 'openai' && cfg.key)) { pre.reused = pre.refer.rec; pre.score = pre.refer.score; }
     if (pre.reused) {
         const payload = LOG.reusePayload(pre.reused, splitParts);
         payload.log_no = pre.no;
@@ -307,8 +323,7 @@ async function handler(req, res) {
     try { found = await retrieveAll(question, pre); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
     found = await withLive(question, found);
     const { grounds, precedents } = found;
-    const cfg = llmConfig();
-    if (cfg.provider === 'openai') return answerOpenAI(send, question, grounds, precedents, cfg);
+    if (cfg.provider === 'openai') return answerOpenAI(send, question, grounds, precedents, cfg, pre.refer);
     if (!grounds.length && !precedents.length) {
         return send(200, { status: 'no_ground', grounds: [], precedents: [], web: [], answer: '근거 없음', notice: QC.NOT_FOUND });
     }

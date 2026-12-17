@@ -12,6 +12,13 @@ const LOGS = {
     r3: qlog.create({ prefix: 'r3', label: 'R3', site: 'rebp-3' })
 };
 
+// rebp-3 상담 스크립트 29줄 (scripts/make_r3_script_groups.js 로 만든 파일)
+let SCRIPT = null;
+function scriptGroups() {
+    if (!SCRIPT) { try { SCRIPT = require('../data/law/r3-script-groups.json').groups || []; } catch (e) { console.error('script groups', e.message); SCRIPT = []; } }
+    return SCRIPT;
+}
+
 function same(a, b) {
     const x = crypto.createHash('sha256').update(String(a)).digest();
     const y = crypto.createHash('sha256').update(String(b)).digest();
@@ -41,7 +48,12 @@ async function handler(req, res) {
         }
         const action = String(body.action || '');
         if (action === 'stats') return send(200, Object.assign({ ok: true }, await LOG.stats()));
-        if (action === 'list') return send(200, { ok: true, rows: await LOG.list(body.offset, body.limit) });
+        if (action === 'list') {
+            const rows = await LOG.list(body.offset, body.limit);
+            // 기록마다 어느 묶음에 들어갔는지 (묶음을 만든 뒤에만)
+            try { const m = await LOG.groupOfRecords(rows.map(r => r.id)); rows.forEach(r => { const g = m.get(r.id); if (g) r.group = g; }); } catch (e) { console.error('group of records', e.message); }
+            return send(200, { ok: true, rows });
+        }
         const check = t => askData().ref.resolve(t).unknown;
         const cardsFor = site => laws => {
             const docs = laws ? askData().ref.resolve(laws).docs.filter(d => site !== 'r3' || d.from === 'pdf') : [];
@@ -74,6 +86,32 @@ async function handler(req, res) {
             return send(200, Object.assign({ ok: true }, r));
         }
         if (action === 'dict_list') return send(200, { ok: true, rows: await LOG.dictList() });
+        // ---------- 질문 묶음 (lib/qlog.js '질문 묶음' 설명) ----------
+        const docsOf = laws => askData().ref.resolve(laws).docs.filter(d => body.site !== 'r3' || d.from === 'pdf');
+        const lawSig = laws => crypto.createHash('sha1').update(docsOf(laws).map(d => d.title + '\n' + d.text).join('\u0001')).digest('hex').slice(0, 12);
+        const lawKeys = laws => docsOf(laws).map(d => d.title);
+        // 상담 스크립트는 rebp-3 질문 DB에만 넣어요 (사용자 2026-12-17: rebp-4에는 안 넣음)
+        const script = body.site === 'r3' ? scriptGroups() : [];
+        if (action === 'group_build') return send(200, Object.assign({ ok: true }, await LOG.groupBuild({ cursor: Number(body.cursor) || 0, script, cards: cardsFor(body.site) })));
+        if (action === 'script_sync') {
+            if (body.site !== 'r3') return send(400, { ok: false, message: '상담 스크립트는 rebp-3에만 넣어요.' });
+            return send(200, Object.assign({ ok: true }, await LOG.scriptSync(script, cardsFor('r3'))));
+        }
+        if (action === 'group_list') return send(200, Object.assign({ ok: true }, await LOG.groupList({ offset: Number(body.offset) || 0, limit: Number(body.limit) || 30, filter: String(body.filter || ''), lawSig })));
+        if (action === 'group_save') {
+            if (!Array.isArray(body.rows)) return send(400, { ok: false, message: '고칠 묶음이 없어요.' });
+            const bad = [];
+            body.rows.forEach(x => { const u = x.laws ? check(x.laws) : []; if (u.length) bad.push({ id: x.id || '새 묶음', why: '사이트에 없는 조문: ' + u.join(', ') }); });
+            if (bad.length) return send(200, { ok: false, bad, message: '근거 조문 이름을 확인해 주세요.' });
+            return send(200, Object.assign({ ok: true }, await LOG.groupSave(body.rows, { cards: cardsFor(body.site), lawKeys, lawSig })));
+        }
+        if (action === 'group_choose') return send(200, Object.assign({ ok: true }, await LOG.groupChoose(body.id, body.from, cardsFor(body.site))));
+        if (action === 'group_check') return send(200, Object.assign({ ok: true }, await LOG.groupCheck(body.id)));
+        if (action === 'group_merge') return send(200, Object.assign({ ok: true }, await LOG.groupMerge(body.from, body.into)));
+        if (action === 'group_split') return send(200, Object.assign({ ok: true }, await LOG.groupSplit(body.id, body.alt)));
+        if (action === 'cand_list') return send(200, { ok: true, rows: await LOG.candList(Number(body.limit) || 100) });
+        if (action === 'cand_decide') return send(200, Object.assign({ ok: true }, await LOG.candDecide(body.rid, !!body.accept, cardsFor(body.site))));
+        if (action === 'group_tidy') return send(200, Object.assign({ ok: true }, await LOG.groupTidy()));
         // 질문 넣어 보기: 이 질문이면 어떤 조문이 왜 골라지는지 (기록은 남기지 않아요)
         if (action === 'try') {
             const q = qlog.mask(String(body.question || '').slice(0, 300));

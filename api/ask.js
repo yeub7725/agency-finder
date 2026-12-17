@@ -15,6 +15,8 @@ const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const { pdfDocs, mergeLaws, lawMcpMode, buildPdfIndex } = require('../lib/pdfLaws');
 const QC = require('../lib/queryCheck');
+const lawRef = require('../lib/lawRef');
+const embed = require('../lib/embed');
 const { expand } = require('../lib/lawSearch');
 
 // 올린 법령 중 이 사이트(임대차)에 중요한 법일수록 점수를 더 줘요 (0~3)
@@ -79,7 +81,14 @@ function loadData() {
     // law-pdf 폴더에 올린 법령 PDF(data/law/pdf_laws.json)는 따로 찾아서 맨 앞에 둬요
     const pdfs = pdfDocs();
     const precs = precedentDocs(csvRows, site);
-    cache = { groundIdx: buildIndex(grounds), pdfIdx: buildPdfIndex(pdfs, { expand, priority: leasePriority }), precIdx: buildIndex(precs), counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length } };
+    cache = {
+        groundIdx: buildIndex(grounds), pdfIdx: buildPdfIndex(pdfs, { expand, priority: leasePriority }), precIdx: buildIndex(precs),
+        // 상황 사전·고친 근거에 적힌 조문 이름 → 조문 (올린 PDF 먼저, 다음 사이트 법령)
+        ref: lawRef.resolver(pdfs, grounds),
+        // 뜻으로 찾기 (조문 숫자를 -Admin에서 만든 뒤에만 켜져요)
+        emb: embed.create(pdfs),
+        counts: { grounds: grounds.length, pdf: pdfs.length, precedents: precs.length }
+    };
     return cache;
 }
 
@@ -98,6 +107,24 @@ function limited(ip, now = Date.now()) {
     return null;
 }
 
+// 근거를 고르는 순서 (같은 조문은 한 번만, 모두 5개까지):
+//   1 상황 사전에 맞는 상황의 조문 → 2 비슷한 기록에 담당자가 적은 '고친 근거' → 3 뜻으로 찾기 → 4 낱말로 찾기
+// how 에 왜 골랐는지 남겨요 (-Admin 근거 칸에 보여요)
+const tag = (d, how) => Object.assign({}, d, { how });
+async function retrieveAll(question, pre = {}) {
+    const { groundIdx, pdfIdx, precIdx, ref, emb } = loadData();
+    const first = [];
+    (pre.dict || []).forEach(x => ref.resolve(x.laws).docs.forEach(d => first.push(tag(d, '상황 사전 ' + x.no))));
+    if (pre.hint) ref.resolve(pre.hint.laws).docs.forEach(d => first.push(tag(d, '고친 근거 ' + pre.hint.no)));
+    const sem = ((await emb.search(question, { limit: 3 })) || []).map(r => tag(r.doc, '뜻 ' + r.score.toFixed(2)));
+    const lex = pdfIdx.search(question, { limit: 3, min: 0.12 }).map(r => tag(r.doc, '낱말 ' + r.score.toFixed(2)));
+    const site = groundIdx.search(question, { limit: 4, min: 0.12 }).map(r => tag(r.doc, '낱말 ' + r.score.toFixed(2)));
+    const grounds = mergeLaws(first.concat(sem, lex), site, 5);
+    const precedents = choosePrecedents(precIdx.search(question, { limit: 6, min: 0.15 }).map(r => r.doc));
+    return { grounds, precedents };
+}
+
+// 낱말로만 찾기 (시험용)
 function retrieve(question) {
     const { groundIdx, pdfIdx, precIdx } = loadData();
     const fromPdf = pdfIdx.search(question, { limit: 3, min: 0.12 }).map(r => r.doc);
@@ -205,7 +232,7 @@ function unknownCases(answer, precedents, grounds) {
     return found.map(s => s.replace(/\s/g, '')).filter(c => !known.has(c));
 }
 
-const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '' });
+const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '', how: d.how || '' });
 
 // OpenAI: 사이트 자료(조문·판례)를 먼저 주고, 모자라면 웹 검색까지 해서 답해요
 async function answerOpenAI(send, question, grounds, precedents, cfg) {
@@ -277,7 +304,7 @@ async function handler(req, res) {
     if (!QC.meaningful(question)) return send(200, { status: 'no_ground', grounds: [], precedents: [], web: [], answer: '근거 없음', notice: QC.NOT_FOUND });
 
     let found;
-    try { found = retrieve(question); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
+    try { found = await retrieveAll(question, pre); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
     found = await withLive(question, found);
     const { grounds, precedents } = found;
     const cfg = llmConfig();
@@ -307,4 +334,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { LOG, SCREEN, buildOpenAIRequest, answerOpenAI, WEB_DOMAINS, withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };
+module.exports._test = { LOG, SCREEN, retrieveAll, buildOpenAIRequest, answerOpenAI, WEB_DOMAINS, withLive, retrieve, buildMessages, unknownCases, limited, loadData, hits, CASE_DA, llmConfig, stripThinking, PROVIDERS };

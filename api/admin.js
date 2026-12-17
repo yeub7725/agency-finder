@@ -4,6 +4,9 @@
 'use strict';
 const crypto = require('crypto');
 const qlog = require('../lib/qlog');
+const QC = require('../lib/queryCheck');
+// 조문 이름 확인·뜻으로 찾기는 질문창(api/ask.js)과 같은 자료를 써요
+const askData = () => require('./ask')._test.loadData();
 const LOGS = {
     r4: require('../lib/qlogSite'),
     r3: qlog.create({ prefix: 'r3', label: 'R3', site: 'rebp-3' })
@@ -39,10 +42,41 @@ async function handler(req, res) {
         const action = String(body.action || '');
         if (action === 'stats') return send(200, Object.assign({ ok: true }, await LOG.stats()));
         if (action === 'list') return send(200, { ok: true, rows: await LOG.list(body.offset, body.limit) });
-        if (action === 'update') {
+        const check = t => askData().ref.resolve(t).unknown;
+        if (action === 'update' || action === 'dict_save') {
             if (!Array.isArray(body.rows)) return send(400, { ok: false, message: '고칠 줄이 없어요.' });
             if (body.rows.length > 500) return send(400, { ok: false, message: '한 번에 500줄까지 보낼 수 있어요.' });
-            return send(200, Object.assign({ ok: true }, await LOG.update(body.rows)));
+            const r = action === 'update' ? await LOG.update(body.rows, check) : await LOG.dictSave(body.rows, check);
+            return send(200, Object.assign({ ok: true }, r));
+        }
+        if (action === 'dict_list') return send(200, { ok: true, rows: await LOG.dictList() });
+        // 질문 넣어 보기: 이 질문이면 어떤 조문이 왜 골라지는지 (기록은 남기지 않아요)
+        if (action === 'try') {
+            const q = qlog.mask(String(body.question || '').slice(0, 300));
+            const d = askData();
+            const titles = t => d.ref.resolve(t).docs.map(x => x.title);
+            const h = await LOG.peek(q);
+            const meaning = await d.emb.search(q, { limit: 6, all: true });
+            const words = d.pdfIdx.search(q, { limit: 5, min: 0.12 }).map(r => ({ t: r.doc.title, s: Math.round(r.score * 100) / 100 }));
+            return send(200, {
+                ok: true, question: q, meaningful: QC.meaningful(q),
+                dict: h.dict.map(x => ({ no: x.no, laws: titles(x.laws) })),
+                hint: h.hint ? { no: h.hint.no, score: h.hint.score, laws: titles(h.hint.laws) } : null,
+                meaning: meaning ? meaning.map(r => ({ t: r.doc.title, s: r.score })) : null,
+                min: require('../lib/embed').config().min, words
+            });
+        }
+        if (action === 'embed_status') return send(200, Object.assign({ ok: true }, await askData().emb.status()));
+        if (action === 'embed_build') {
+            try {
+                return send(200, Object.assign({ ok: true }, await askData().emb.build({ restart: !!body.restart })));
+            } catch (e) {
+                console.error('embed build', e.message);
+                if (e.code === 'no_key') return send(200, { ok: false, code: 'no_key', message: 'rebp-4 프로젝트에 OPENAI_API_KEY가 없어요.' });
+                if (e.quota || e.status === 429) return send(200, { ok: false, code: 'quota', message: 'OpenAI가 요청을 거절했어요. 결제(크레딧)가 등록돼 있는지 확인한 뒤 다시 눌러 주세요. 이미 만든 부분은 남아 있어요.' });
+                if (e.status === 401) return send(200, { ok: false, code: 'bad_key', message: 'OpenAI 키가 맞지 않아요. rebp-4의 OPENAI_API_KEY를 확인해 주세요.' });
+                return send(200, { ok: false, code: 'embed_error', message: '조문을 바꾸는 중에 멈췄어요. 다시 누르면 이어서 해요.' });
+            }
         }
         return send(400, { ok: false, message: '알 수 없는 요청이에요.' });
     } catch (e) {

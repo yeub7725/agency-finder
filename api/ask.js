@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const { pdfDocs, mergeLaws, lawMcpMode, buildPdfIndex } = require('../lib/pdfLaws');
+const QC = require('../lib/queryCheck');
 const { expand } = require('../lib/lawSearch');
 
 // 올린 법령 중 이 사이트(임대차)에 중요한 법일수록 점수를 더 줘요 (0~3)
@@ -210,8 +211,9 @@ const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab |
 async function answerOpenAI(send, question, grounds, precedents, cfg) {
     grounds = landlordOrder(question, grounds);
     const base = { grounds: grounds.map(pub), precedents: precedents.map(pub), web: [] };
-    if (!grounds.length && !precedents.length && !cfg.web) {
-        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' }));
+    // 맞는 조문·판례가 하나도 없으면 AI를 부르지 않아요 (비용도 아끼고, 엉뚱한 답도 막아요)
+    if (!grounds.length && !precedents.length) {
+        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: QC.NOT_FOUND }));
     }
     if (!cfg.key) return send(200, Object.assign(base, { status: 'no_key', answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' }));
     let r;
@@ -271,6 +273,9 @@ async function handler(req, res) {
         return sendRaw(code, obj);
     };
 
+    // 인사말·너무 짧은 질문은 법령을 찾지도, AI에 묻지도 않아요 (기록에는 근거 없음으로 남아요)
+    if (!QC.meaningful(question)) return send(200, { status: 'no_ground', grounds: [], precedents: [], web: [], answer: '근거 없음', notice: QC.NOT_FOUND });
+
     let found;
     try { found = retrieve(question); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
     found = await withLive(question, found);
@@ -278,7 +283,7 @@ async function handler(req, res) {
     const cfg = llmConfig();
     if (cfg.provider === 'openai') return answerOpenAI(send, question, grounds, precedents, cfg);
     if (!grounds.length && !precedents.length) {
-        return send(200, { status: 'no_ground', grounds: [], precedents: [], answer: '근거 없음', notice: '사이트에 정리된 법령과 판례에서 이 질문의 근거를 찾지 못했어요. 지어내지 않으려고 답하지 않았어요.' });
+        return send(200, { status: 'no_ground', grounds: [], precedents: [], web: [], answer: '근거 없음', notice: QC.NOT_FOUND });
     }
 
     if (!cfg.key || !cfg.base || !cfg.model) return send(200, { status: 'no_key', grounds: grounds.map(pub), precedents: precedents.map(pub), answer: '', notice: '아직 AI 키가 설정되지 않아 해석은 빼고 찾은 근거만 보여 드려요.' });

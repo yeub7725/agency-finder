@@ -158,6 +158,12 @@ async function handler(req, res) {
         // 뜻으로 찾기 준비: OpenAI 임베딩(LLM_PROVIDER·CHECK가 openai이고 EMBED가 켜져 있을 때) 또는 Claude 조문 키워드
         if (action === 'embed_status') return send(200, Object.assign({ ok: true }, meaningMode() === 'embed' ? await askData().emb.status() : await askData().kw.status()));
         // Claude 키·모델 점검 (모델 정보만 묻는 요청이라 비용 없음). 키 값은 보이지 않고 모양만 알려 줘요
+        // 만든 조문 키워드 보기: law 없으면 법령 이름 목록, 있으면 그 법령 조문마다 키워드·이럴 때 묻는 말
+        if (action === 'kw_view') {
+            const kw = askData().kw, law = String(body.law || '').trim();
+            if (!law) return send(200, { ok: true, laws: kw.laws() });
+            return send(200, { ok: true, law, items: await kw.view(law) });
+        }
         if (action === 'claude_check') return send(200, Object.assign({ ok: true }, await claudeCheck()));
         if (action === 'embed_build' && meaningMode() === 'claude') {
             try {

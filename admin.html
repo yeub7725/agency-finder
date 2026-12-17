@@ -32,6 +32,12 @@
   .guide { color: var(--sub); font-size: 13px; }
   .guide ul { margin: 6px 0 0; padding-left: 18px; }
   .result { margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+  .kwtab-wrap { max-height: 560px; overflow: auto; margin-top: 8px; }
+  .kwtab { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .kwtab th, .kwtab td { border: 1px solid #d5d9e0; padding: 6px 8px; vertical-align: top; text-align: left; }
+  .kwtab th { background: #f2f4f7; position: sticky; top: 0; }
+  .kwtab td.no { white-space: nowrap; }
+  .kwtab .not { color: #a0461e; }
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; table-layout: fixed; }
   th, td { border: 1px solid var(--line); padding: 6px 7px; vertical-align: top; text-align: left; word-break: break-all; }
   th { background: #eef2f7; position: sticky; top: 0; z-index: 1; }
@@ -276,6 +282,12 @@
       <div class="bar"><i id="emb-bar"></i></div>
       <div class="tools"><button class="btn" id="emb-go" type="button">만들기 · 이어 만들기</button><button class="btn sub" id="emb-redo" type="button">처음부터 다시 만들기</button><button class="btn sub" id="kw-check" type="button" hidden>Claude 키 점검</button></div>
       <div class="result" id="kw-check-out" hidden></div>
+      <div id="kw-view" hidden>
+        <p><strong>만든 키워드 보기</strong> <span class="guide">법령을 고르면 조문마다 Claude가 만든 키워드를 보여 줘요.</span></p>
+        <div class="tools"><select id="kw-law"></select><button class="btn sub" id="kw-show" type="button">보기</button><button class="btn sub" id="kw-csv" type="button" disabled>엑셀(CSV)로 받기</button></div>
+        <div class="guide" id="kw-view-note"></div>
+        <div class="kwtab-wrap"><table class="kwtab" id="kw-view-out"></table></div>
+      </div>
       <div class="result" id="emb-result"></div>
       <div class="guide" id="kw-guide" hidden><ul>
         <li>만들기를 누르면 올린 법령 조문 하나하나에 대해 Claude Haiku가 <strong>핵심 키워드·동의어</strong>와 <strong>사람들이 실제로 물어볼 만한 쉬운 상황 표현</strong>을 만들어 저장소에 넣어요. rebp-3·rebp-4가 함께 써요.</li>
@@ -727,7 +739,7 @@
   function embShow(s) {
     embMode = s.mode === 'claude' ? 'claude' : 'embed';
     var kw = embMode === 'claude';
-    $('kw-guide').hidden = !kw; $('emb-guide').hidden = kw; $('kw-cost').hidden = !kw; $('kw-check').hidden = !kw;
+    $('kw-guide').hidden = !kw; $('emb-guide').hidden = kw; $('kw-cost').hidden = !kw; $('kw-check').hidden = !kw; $('kw-view').hidden = !kw; if (kw) kwLaws();
     if (kw) {
       embLeft = s.left;
       $('emb-title').textContent = 'Claude로 조문 키워드 만들기';
@@ -796,6 +808,44 @@
     if (c.ok) line('점검 결과: 키와 모델(' + c.model + ') 모두 정상이에요.');
     else if (c.type !== 'no_key') line('점검 결과: ' + [c.status, c.type].filter(Boolean).join(' ') + (c.message ? ' · ' + c.message : ''), true);
   }
+  // 만든 키워드 보기
+  var kwRows = [], kwLawsLoaded = false;
+  function kwLaws() {
+    if (kwLawsLoaded) return; kwLawsLoaded = true;
+    api({ action: 'kw_view' }).then(function (j) {
+      var sel = $('kw-law'); sel.innerHTML = '';
+      (j.laws || []).forEach(function (x) { var o = el('option', null, x.name + ' (' + x.n + '조)'); o.value = x.name; sel.appendChild(o); });
+      var want = (j.laws || []).filter(function (x) { return x.name === '상가건물 임대차보호법'; })[0];
+      if (want) sel.value = want.name;
+    }).catch(function (e) { kwLawsLoaded = false; $('kw-view-note').textContent = e.message; });
+  }
+  function kwShow() {
+    var law = $('kw-law').value, tab = $('kw-view-out'), note = $('kw-view-note');
+    if (!law) return;
+    tab.innerHTML = ''; note.textContent = '읽는 중이에요…'; $('kw-csv').disabled = true;
+    api({ action: 'kw_view', law: law }).then(function (j) {
+      kwRows = j.items || [];
+      var done = kwRows.filter(function (r) { return r.done; }).length;
+      note.textContent = law + ': 조문 ' + kwRows.length + '개 중 ' + done + '개 만들어짐' + (done < kwRows.length ? ' (나머지는 아직 안 만들어짐)' : '');
+      var hr = el('tr'); ['조문', '키워드'].forEach(function (h) { hr.appendChild(el('th', null, h)); }); tab.appendChild(hr);
+      kwRows.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'no', r.title.replace(law + ' ', '')));
+        if (!r.done) tr.appendChild(el('td', 'not', '아직 안 만들어짐'));
+        else tr.appendChild(el('td', null, r.k.join(', ') || '(없음)'));
+        tab.appendChild(tr);
+      });
+      $('kw-csv').disabled = !kwRows.length;
+    }).catch(function (e) { note.textContent = e.message; });
+  }
+  function kwCsv() {
+    var law = $('kw-law').value;
+    var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var lines = [['조문', '키워드'].map(q).join(',')].concat(kwRows.map(function (r) { return [r.title, r.done ? r.k.join(', ') : '아직 안 만들어짐'].map(q).join(','); }));
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '조문키워드_' + law + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
   function kwCheck() {
     var box = $('kw-check-out'); box.hidden = false; box.textContent = '점검하는 중이에요…';
     api({ action: 'claude_check' }).then(function (c) { kwCheckShow(c); }).catch(function (e) { box.textContent = e.message; });
@@ -855,6 +905,8 @@
   $('d-file').addEventListener('change', function () { if (this.files[0]) dictUpload(this.files[0]); });
   $('emb-go').addEventListener('click', function () { embBuild(false); });
   $('kw-check').addEventListener('click', kwCheck);
+  $('kw-show').addEventListener('click', kwShow);
+  $('kw-csv').addEventListener('click', kwCsv);
   $('emb-redo').addEventListener('click', function () { embBuild(true); });
   $('try-form').addEventListener('submit', function (e) { e.preventDefault(); var q = $('try-q').value.trim(); if (q) tryQuestion(q); });
   // ---------- 접는 칸 ----------

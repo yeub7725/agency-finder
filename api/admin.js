@@ -43,11 +43,22 @@ async function handler(req, res) {
         if (action === 'stats') return send(200, Object.assign({ ok: true }, await LOG.stats()));
         if (action === 'list') return send(200, { ok: true, rows: await LOG.list(body.offset, body.limit) });
         const check = t => askData().ref.resolve(t).unknown;
+        const cardsFor = site => laws => {
+            const docs = laws ? askData().ref.resolve(laws).docs.filter(d => site !== 'r3' || d.from === 'pdf') : [];
+            const cards = docs.map(d => ({ title: d.title, text: d.text, url: d.url || '', from: d.from === 'pdf' ? 'pdf' : 'law', how: '직접 등록' }));
+            return site === 'r3' ? { laws: cards, sources: [], web: [] } : { grounds: cards, precedents: [], web: [] };
+        };
         if (action === 'update' || action === 'dict_save') {
             if (!Array.isArray(body.rows)) return send(400, { ok: false, message: '고칠 줄이 없어요.' });
             if (body.rows.length > 500) return send(400, { ok: false, message: '한 번에 500줄까지 보낼 수 있어요.' });
-            const r = action === 'update' ? await LOG.update(body.rows, check) : await LOG.dictSave(body.rows, check);
+            const r = action === 'update' ? await LOG.update(body.rows, check, cardsFor(body.site)) : await LOG.dictSave(body.rows, check);
             return send(200, Object.assign({ ok: true }, r));
+        }
+        // 질문·답 직접 등록: 근거 조문은 사이트 법령에서 찾아 카드로 붙여요 (rebp-3은 laws, rebp-4는 grounds)
+        if (action === 'add') {
+            if (!Array.isArray(body.rows) || !body.rows.length) return send(400, { ok: false, message: '등록할 줄이 없어요.' });
+            if (body.rows.length > 500) return send(400, { ok: false, message: '한 번에 500줄까지 보낼 수 있어요.' });
+            return send(200, Object.assign({ ok: true }, await LOG.add(body.rows, check, cardsFor(body.site))));
         }
         if (action === 'dict_list') return send(200, { ok: true, rows: await LOG.dictList() });
         // 질문 넣어 보기: 이 질문이면 어떤 조문이 왜 골라지는지 (기록은 남기지 않아요)

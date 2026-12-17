@@ -55,6 +55,13 @@
   .bar { height: 8px; background: #e6ebf2; border-radius: 4px; overflow: hidden; max-width: 420px; margin: 8px 0; }
   .bar i { display: block; height: 100%; background: var(--sky); width: 0; }
   tr.new td { background: #fffbe6; }
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 10px; }
+  .add-grid label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 13px; color: var(--blue); }
+  .add-grid textarea, .add-grid select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font-weight: 400; color: #1d2430; }
+  .add-grid textarea { min-height: 70px; resize: vertical; }
+  .add-grid .wide { grid-column: 1 / -1; }
+  .add-grid #n-a { min-height: 150px; }
+  @media (max-width: 900px) { .add-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -101,6 +108,27 @@
           <li>기록이 정해진 수(기본 1만 건)를 넘으면 검토하지 않은 오래된 기록부터 지워져요. 수정여부나 고친 근거를 적은 기록은 지우지 않아요.</li>
         </ul>
       </div>
+    </section>
+
+    <section class="card" id="add-card">
+      <div class="tools">
+        <strong style="color:var(--blue)">새 질문·답 등록</strong>
+        <span class="guide">사이트에서 묻지 않은 질문도 답을 미리 적어 둘 수 있어요. 비슷한 질문이 오면 AI 없이 이 답이 바로 나가요.</span>
+      </div>
+      <div class="add-grid">
+        <label id="n-screen-wrap">화면 <select id="n-screen"></select></label>
+        <label>근거 조문 (선택) <textarea id="n-laws" placeholder="한 줄에 법 하나. 예: 부동산 거래신고 등에 관한 법률 제6조"></textarea></label>
+        <label class="wide">질문 <textarea id="n-q" placeholder="사람들이 실제로 묻는 말투로 적어 주세요. 예: 증빙자료 제출 기한을 늘릴 수 있나요?"></textarea></label>
+        <label class="wide">답 <textarea id="n-a" placeholder="그냥 적으면 한 덩어리로 보여요. 세 칸으로 나누려면 [현행 법령], [예상 결과], [AI 첨언] 제목을 줄 맨 앞에 적어 주세요."></textarea></label>
+        <label class="wide">메모 (선택) <textarea id="n-memo" style="min-height:40px"></textarea></label>
+      </div>
+      <div class="tools" style="margin-top:10px">
+        <button class="btn" id="n-save" type="button">등록</button>
+        <button class="btn sub" id="n-tpl" type="button">엑셀 양식 내려받기</button>
+        <button class="btn sub" id="n-ul" type="button">엑셀로 여러 개 등록</button>
+        <input type="file" id="n-file" accept=".xlsx,.xls" hidden>
+      </div>
+      <div class="result" id="n-result"></div>
     </section>
 
     <section class="card">
@@ -169,9 +197,13 @@
   var SITES = { r3: 'rebp-3', r4: 'rebp-4' };
   var site = SITES[sessionStorage.getItem('qlog-site')] ? sessionStorage.getItem('qlog-site') : 'r4';
   var XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-  var RESULT = { ok: '답함', reused: '검토된 답 다시 씀', no_ground: '근거 없음', ai_error: 'AI 오류', no_key: 'AI 키 없음', blocked: '숨김(판례 번호)' };
+  var RESULT = { manual: '직접 등록', ok: '답함', reused: '검토된 답 다시 씀', no_ground: '근거 없음', ai_error: 'AI 오류', no_key: 'AI 키 없음', blocked: '숨김(판례 번호)' };
   var COLS = ['번호', '시간', '화면', '질문', '근거', '답변', '결과', '가져온 기록', '수정여부', '고친 답', '고친 근거', '메모', '확인값'];
   var DCOLS = ['번호', '상황 낱말', '조문', '메모', '사용', '확인값'];
+  var NCOLS = ['화면', '질문', '답', '근거 조문', '메모'];
+  // rebp-3은 탭(화면)마다 답을 따로 둘 수 있어요. 모든 화면 = 어느 탭에서 물어도 나감
+  var SCREENS = { r3: ['모든 화면', '매도인', '법인(매도)', '매수인', '법인(매수)', '중개사'], r4: ['모든 화면'] };
+  function screenName(v) { return v === '*' ? '모든 화면' : (v || ''); }
   var view = ['log', 'dict', 'meaning'].indexOf(sessionStorage.getItem('qlog-view')) >= 0 ? sessionStorage.getItem('qlog-view') : 'log';
   var pw = sessionStorage.getItem('qlog-pw') || '', offset = 0, PAGE = 50, total = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -214,6 +246,7 @@
     sessionStorage.setItem('qlog-view', view);
     Array.prototype.forEach.call(document.querySelectorAll('#views button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-view') === view ? 'true' : 'false'); });
     $('view-log').hidden = view !== 'log'; $('view-dict').hidden = view !== 'dict'; $('view-meaning').hidden = view !== 'meaning';
+    fillScreens();
     if (view === 'dict') return loadDict();
     if (view === 'meaning') return embStatus();
     return load();
@@ -239,7 +272,7 @@
     var tr = el('tr');
     tr.appendChild(el('td', null, r.no));
     tr.appendChild(el('td', null, r.at));
-    tr.appendChild(el('td', null, r.screen || ''));
+    tr.appendChild(el('td', null, screenName(r.screen)));
     var q = el('td'); q.appendChild(el('div', 'clip', r.question)); tr.appendChild(q);
     var g = el('td'); g.appendChild(el('div', 'clip', groundsText(r))); tr.appendChild(g);
     var a = el('td');
@@ -316,7 +349,7 @@
       var XLSX = x[0];
       var rows = scope === 'open' ? all.filter(function (r) { return !r.status; }) : all;
       var aoa = [COLS].concat(rows.map(function (r) {
-        return [r.no, r.at, r.screen || '', r.question, groundsText(r), r.answer || '', RESULT[r.result] || r.result, r.reused_from || '', r.status || '', r.fixed || '', r.laws_fixed || '', r.memo || '', mark(r.status, r.fixed, r.memo, r.laws_fixed)].map(cell);
+        return [r.no, r.at, screenName(r.screen), r.question, groundsText(r), r.answer || '', RESULT[r.result] || r.result, r.reused_from || '', r.status || '', r.fixed || '', r.laws_fixed || '', r.memo || '', mark(r.status, r.fixed, r.memo, r.laws_fixed)].map(cell);
       }));
       var ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = [10, 19, 10, 40, 40, 70, 14, 12, 10, 60, 36, 30, 10].map(function (w) { return { wch: w }; });
@@ -434,6 +467,83 @@
     });
     var bTd = el('td'); bTd.appendChild(save); bTd.appendChild(del); bTd.appendChild(info); tr.appendChild(bTd);
     return tr;
+  }
+  function fillScreens() {
+    var sel = $('n-screen'), list = SCREENS[site] || ['모든 화면'];
+    if (sel.getAttribute('data-site') === site) return;
+    sel.innerHTML = ''; sel.setAttribute('data-site', site);
+    list.forEach(function (n) { var o = el('option', null, n); o.value = n; sel.appendChild(o); });
+    $('n-screen-wrap').hidden = list.length < 2;
+  }
+  function addResult(j, out) {
+    var lines = ['등록했어요: ' + (j.added.length ? j.added.join(', ') : '없음')];
+    if (j.bad.length) lines.push('등록하지 못한 줄: ' + j.bad.map(function (b) { return b.row + '번째 줄(' + b.why + ')'; }).join(', '));
+    if (j.unknown.length) lines.push('사이트에 없는 조문 (등록은 했고, 그 조문만 안 붙어요):\n' + unknownText(j.unknown));
+    out.className = 'result ' + (j.bad.length || j.unknown.length ? 'err' : 'ok');
+    out.textContent = lines.join('\n');
+  }
+  function addOne() {
+    var out = $('n-result'), btn = $('n-save');
+    var row = { screen: $('n-screen').value, question: $('n-q').value, answer: $('n-a').value, laws: $('n-laws').value, memo: $('n-memo').value };
+    if (String(row.question).trim().length < 4) { out.className = 'result err'; out.textContent = '질문을 적어 주세요.'; return; }
+    if (!String(row.answer).trim()) { out.className = 'result err'; out.textContent = '답을 적어 주세요.'; return; }
+    btn.disabled = true; out.className = 'result'; out.textContent = '등록하는 중이에요…';
+    api({ action: 'add', rows: [row] }).then(function (j) {
+      addResult(j, out);
+      if (j.added.length) { $('n-q').value = ''; $('n-a').value = ''; $('n-laws').value = ''; $('n-memo').value = ''; }
+      return api({ action: 'stats' }).then(function (s) { showStats(s); offset = 0; return load(); });
+    }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; })
+      .then(function () { btn.disabled = false; });
+  }
+  function addTemplate() {
+    var out = $('n-result');
+    needXlsx().then(function (XLSX) {
+      var ex = site === 'r3' ? ['매수인', '자금조달 관련 소명서는 언제까지 내야 하나요?', '받으신 공문에 적힌 제출 기한까지 내 주시면 돼요.', '부동산 거래신고 등에 관한 법률 제6조', '예시 줄은 지우고 쓰세요']
+        : ['모든 화면', '전세 보증금을 못 돌려받으면 어떻게 하나요?', '[현행 법령]\n…\n[예상 결과]\n…\n[AI 첨언]\n…', '주택임대차보호법 제3조의2', '예시 줄은 지우고 쓰세요'];
+      var ws = XLSX.utils.aoa_to_sheet([NCOLS, ex]);
+      ws['!cols'] = [12, 45, 70, 40, 24].map(function (w) { return { wch: w }; });
+      var help = XLSX.utils.aoa_to_sheet([
+        ['칸', '설명'],
+        ['화면', site === 'r3' ? '모든 화면, 매도인, 법인(매도), 매수인, 법인(매수), 중개사 중 하나. 비우면 모든 화면이에요.' : '비워 두거나 모든 화면이라고 적어요.'],
+        ['질문', '사람들이 실제로 묻는 말투로 적어요. 이 질문과 아주 비슷한 질문이 오면 답이 나가요.'],
+        ['답', '그냥 적으면 한 덩어리로 보여요. 세 칸으로 나누려면 [현행 법령], [예상 결과], [AI 첨언] 제목을 줄 맨 앞에 적어요. (셀 안 줄바꿈은 Alt+Enter)'],
+        ['근거 조문', '선택. 한 줄에 법 하나, 조는 쉼표로. 답 아래 참고한 법령으로 보여요.'],
+        ['메모', '선택. 사이트에는 안 보여요.'],
+        ['한 번에', '500줄까지. 같은 질문을 두 번 올리면 두 개로 등록되니, 고칠 때는 질문 기록 엑셀에서 고쳐 주세요.']
+      ]);
+      help['!cols'] = [{ wch: 12 }, { wch: 100 }];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '질문답등록');
+      XLSX.utils.book_append_sheet(wb, help, '안내');
+      XLSX.writeFile(wb, SITES[site] + '_질문답등록_양식.xlsx');
+    }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; });
+  }
+  function addUpload(file) {
+    var out = $('n-result'); out.className = 'result'; out.textContent = '엑셀을 읽는 중이에요…';
+    needXlsx().then(function (XLSX) {
+      return file.arrayBuffer().then(function (buf) {
+        var wb = XLSX.read(buf, { type: 'array' });
+        var ws = wb.Sheets['질문답등록'] || wb.Sheets[wb.SheetNames[0]];
+        var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+        var head = (aoa[0] || []).map(function (h) { return String(h).replace(/\s/g, ''); });
+        var at = function (n) { return head.indexOf(n.replace(/\s/g, '')); };
+        var iS = at('화면'), iQ = at('질문'), iA = at('답'), iL = at('근거 조문'), iM = at('메모');
+        if (iQ < 0 || iA < 0) throw new Error('첫 줄에 질문, 답 칸이 있어야 해요. 엑셀 양식 내려받기로 받은 파일을 써 주세요.');
+        var list = SCREENS[site] || ['모든 화면'], rows = [], bad = [];
+        aoa.slice(1).forEach(function (r, i) {
+          var q = String(r[iQ] || '').trim(), a = String(r[iA] || '').trim();
+          if (!q && !a) return;
+          if (iM >= 0 && /예시 줄은 지우고/.test(String(r[iM]))) return;
+          var sc = iS >= 0 ? String(r[iS] || '').trim() || '모든 화면' : '모든 화면';
+          if (list.indexOf(sc) < 0) { bad.push({ row: i + 2, why: '화면 이름 ' + sc + ' 없음' }); return; }
+          rows.push({ row: i + 2, screen: sc, question: q, answer: a, laws: iL >= 0 ? String(r[iL] || '').trim() : '', memo: iM >= 0 ? String(r[iM] || '').trim() : '' });
+        });
+        if (!rows.length && !bad.length) throw new Error('등록할 줄이 없어요.');
+        if (rows.length > 500) throw new Error('한 번에 500줄까지 올릴 수 있어요.');
+        var p = rows.length ? api({ action: 'add', rows: rows }) : Promise.resolve({ added: [], bad: [], unknown: [] });
+        return p.then(function (j) { j.bad = bad.concat(j.bad || []); addResult(j, out); return api({ action: 'stats' }).then(function (s) { showStats(s); offset = 0; return load(); }); });
+      });
+    }).catch(function (e) { out.className = 'result err'; out.textContent = e.message; });
   }
   function dictDownload() {
     var out = $('d-result'); out.className = 'result'; out.textContent = '사전을 모으는 중이에요…';
@@ -564,6 +674,10 @@
   });
   $('d-add').addEventListener('click', function () { addDictRow({}); });
   $('d-dl').addEventListener('click', dictDownload);
+  $('n-save').addEventListener('click', addOne);
+  $('n-tpl').addEventListener('click', addTemplate);
+  $('n-ul').addEventListener('click', function () { $('n-file').value = ''; $('n-file').click(); });
+  $('n-file').addEventListener('change', function () { if (this.files[0]) addUpload(this.files[0]); });
   $('d-ul').addEventListener('click', function () { $('d-file').value = ''; $('d-file').click(); });
   $('d-file').addEventListener('change', function () { if (this.files[0]) dictUpload(this.files[0]); });
   $('emb-go').addEventListener('click', function () { embBuild(false); });

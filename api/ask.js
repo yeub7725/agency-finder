@@ -2,7 +2,8 @@
 // AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
 //   LLM_PROVIDER   : openai | google | openrouter
 //                    (비워 두면 OPENAI_API_KEY 가 있을 때 openai, 없으면 google)
-//   OPENAI_API_KEY : openai 를 쓸 때 키. 사이트 자료를 먼저 보고, 부족하면 공공기관 누리집을 웹 검색해요
+//   OPENAI_API_KEY : openai 를 쓸 때 키. 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 보내고,
+//                    1 현행 법령 → 2 예상 결과 → 3 AI 첨언 순서로 답해요 (웹 검색은 WEB_SEARCH=on 일 때만)
 //                    (모델·웹 검색 설정은 lib/openaiAsk.js 위쪽 설명)
 //   LLM_API_KEY    : google·openrouter 를 쓸 때 그 서비스에서 만든 키
 //   LLM_MODEL      : (선택) google·openrouter 모델 이름을 바꿀 때만
@@ -13,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { buildIndex, parseCsv, precedentDocs, choosePrecedents, CASE_DA, noteDocs, statuteDocs } = require('../lib/lawSearch');
 const lawMcp = require('../lib/lawMcp');
-const { askOpenAI, openaiConfig } = require('../lib/openaiAsk');
+const { askOpenAI, openaiConfig, splitParts, FORMAT_RULES } = require('../lib/openaiAsk');
 
 const MAX_LEN = 300;          // 질문 최대 글자 수
 const PER_MIN = 5;            // 한 사람(IP)당 1분에 5번
@@ -39,6 +40,7 @@ function llmConfig(env = process.env) {
     };
 }
 const NOTICE = '이 답은 사이트에 정리된 법령과 판례만 보고 만든 참고용 안내예요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
+const NOTICE_AI = '이 답은 사이트에 정리된 법령과 법제처에서 찾은 조문·판례를 보고 만든 참고용 안내예요. 3번 AI 첨언은 법령 밖의 조언이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 const NOTICE_WEB = '이 답은 사이트에 정리된 법령과 판례를 먼저 보고, 부족한 부분은 공공기관 누리집을 검색해 보충한 참고용 안내예요. [웹] 표시는 검색한 누리집에서 가져온 내용이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 
 let cache = null;
@@ -121,7 +123,7 @@ function buildMessages(question, grounds, precedents) {
     return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-// OpenAI 용: 사이트 자료를 먼저 쓰고, 모자랄 때만 웹 검색으로 보충해요
+// OpenAI 용: 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 주고, 세 부분(현행 법령 → 예상 결과 → AI 첨언)으로 답하게 해요
 function buildOpenAIRequest(question, grounds, precedents, web) {
     const src = [];
     grounds.forEach((g, i) => src.push(`[근거${i + 1}] ${g.title}\n${g.text}`));
@@ -130,15 +132,14 @@ function buildOpenAIRequest(question, grounds, precedents, web) {
         : `[판례${i + 1}] 대법원 ${p.case_no}${p.decided ? ' (' + p.decided + ' 선고)' : ''}\n${p.text}`));
     const rules = [
         '너는 한국 주택·상가 임대차 법률 정보를 쉽게 풀어 주는 도우미야.',
-        '먼저 아래 [근거]와 [판례] 자료로 답해. 자료에서 가져온 문장마다 [근거1], [판례1], [하급심참고1]처럼 붙여.',
-        web ? '자료만으로 답이 모자랄 때만 웹 검색으로 보충해. 웹에서 가져온 문장에는 출처 링크를 달고, 자료와 섞지 말고 따로 써.'
-            : '자료에 없는 내용은 쓰지 마.',
-        '판례 번호는 [판례]·[하급심참고] 자료에 있는 것만 써. 웹에서 본 판례 번호는 쓰지 마. 조문 번호·숫자·기간은 자료나 웹 출처에 적힌 것만 쓰고 절대 지어내지 마.',
+        '아래 [근거]·[판례]는 사이트에 정리된 법령과 법제처에서 질문에 맞춰 찾은 조문·판례야. 이 자료를 바탕으로 답해. 자료에서 가져온 문장마다 [근거1], [판례1], [하급심참고1]처럼 붙여.',
+        web ? '자료만으로 모자랄 때만 웹 검색으로 보충하고, 웹에서 가져온 문장에는 출처 링크를 달아.' : '[현행 법령]과 [예상 결과]에는 자료에 없는 내용을 쓰지 마.',
+        '판례 번호는 [판례]·[하급심참고] 자료에 있는 것만 써. 조문 번호·숫자·기간은 자료에 적힌 것만 쓰고 절대 지어내지 마.',
         '근거끼리 내용이 부딪치면 가장 최근 대법원 판례를 따르고 그렇게 했다고 밝혀. [하급심참고]는 확정된 기준이 아니니 "하급심 판결로 참고 사례"라고 밝혀.',
-        '자료와 ' + (web ? '웹 검색 ' : '') + '어디에서도 답할 근거를 찾지 못하면 다른 말 없이 "근거 없음"이라고만 써.',
-        '쉬운 한국어로, 8문장 이내로, 결론을 먼저 써. 머리말·인사·면책 문구는 쓰지 마(사이트가 따로 붙여).'
+        '자료로 질문에 답할 근거를 찾지 못하면 다른 말 없이 "근거 없음"이라고만 써.',
+        FORMAT_RULES
     ].join('\n');
-    const input = `자료:\n${src.length ? src.join('\n\n') : '(사이트 자료에서 관련 내용을 찾지 못했어요)'}\n\n질문: ${question}`;
+    const input = `자료:\n${src.length ? src.join('\n\n') : '(관련 법령을 찾지 못했어요)'}\n\n질문: ${question}`;
     return { instructions: rules, input };
 }
 
@@ -203,13 +204,13 @@ async function answerOpenAI(send, question, grounds, precedents, cfg) {
     const answer = r.answer;
     const web = r.web.slice(0, 8);
     if (!answer || /^근거\s*없음/.test(answer)) {
-        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트 자료' + (cfg.web ? '와 공공기관 누리집 검색' : '') + '으로는 이 질문에 답할 근거가 부족해요.' }));
+        return send(200, Object.assign(base, { status: 'no_ground', answer: '근거 없음', notice: '사이트 법령과 법제처에서 찾은 자료' + (cfg.web ? ', 공공기관 누리집 검색' : '') + '으로는 이 질문에 답할 근거가 부족해요.' }));
     }
     const bad = unknownCases(answer, precedents, grounds);
     if (bad.length) {
         return send(200, Object.assign(base, { status: 'blocked', answer: '', notice: '해석에 자료에 없는 판례 번호가 섞여 있어서 보여 드리지 않아요. 아래 근거를 직접 확인해 주세요.' }));
     }
-    return send(200, Object.assign(base, { status: 'ok', answer, web, notice: web.length ? NOTICE_WEB : NOTICE }));
+    return send(200, Object.assign(base, { status: 'ok', answer, parts: splitParts(answer), web, notice: web.length ? NOTICE_WEB : NOTICE_AI }));
 }
 
 async function handler(req, res) {

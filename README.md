@@ -36,10 +36,10 @@ Vercel에서 `main` 브랜치가 실제 사이트로 배포돼요.
 
 | 이름 | 필요 | 내용 |
 |---|---|---|
-| `OPENAI_API_KEY` | 질문창(OpenAI) | OpenAI API 키. 넣으면 질문창이 OpenAI로 답해요 (사이트 자료 먼저, 부족하면 공공기관 누리집 웹 검색) |
+| `OPENAI_API_KEY` | 질문창(OpenAI) | OpenAI API 키. 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 보내고, 1 현행 법령 → 2 예상되는 결과 → 3 AI 첨언 순서로 답해요 |
 | `LLM_PROVIDER` | 선택 | `openai`, `google`, `openrouter`. 비우면 `OPENAI_API_KEY`가 있을 때 `openai`, 없으면 `google` |
 | `OPENAI_MODEL` | 선택 | 기본 `gpt-6-luna`(가장 쌈). 답을 더 좋게 하려면 `gpt-6.1-terra` |
-| `WEB_SEARCH` | 선택 | `off`면 웹 검색 없이 사이트 자료로만 답해요 |
+| `WEB_SEARCH` | 선택 | `on`이면 법령으로 모자랄 때 웹 검색도 해요 (기본은 안 함) |
 | `WEB_SEARCH_DOMAINS` | 선택 | 웹 검색할 누리집(쉼표로 구분). 기본은 법제처·대법원·법률구조공단·부동산원·국토부 등 공공기관, `all`이면 제한 없음 |
 | `LLM_API_KEY` | 질문창(Google) | Google AI Studio 키 |
 | `LLM_MODEL`, `LLM_BASE_URL` | 선택 | 모델이나 서비스 주소를 바꿀 때만 |

@@ -454,6 +454,10 @@
 .ask-none { font-size: 13px; color: #64748b; }
 .ask-notice { font-size: 12px; color: #64748b; background: #f1f5f9; border-radius: 4px; padding: 8px 10px; line-height: 1.5; }
 .ask-error { font-size: 13px; color: var(--gov-red); }
+.ask-part { border-left: 3px solid var(--gov-blue); padding: 2px 0 2px 10px; margin-bottom: 10px; }
+.ask-part.extra { border-left-color: #94a3b8; }
+.ask-part-title { font-size: 13px; font-weight: 900; color: #1e293b; margin-bottom: 3px; }
+.ask-part .ask-answer { border-left: none; padding: 0; }
 .ask-cite { color: var(--gov-blue); font-size: 12px; font-weight: 700; text-decoration: none; vertical-align: super; }
 .ask-cite:hover { text-decoration: underline; }
 .ask-web { font-size: 13px; line-height: 1.6; margin-bottom: 4px; }
@@ -1293,7 +1297,7 @@ h1#site-title.identity-service { font-size: 22px; font-weight: 700; letter-spaci
             <div id="map-panel" class="info-panel active">
             </div>
             <div id="ask-panel" class="info-panel">
-                <div class="ask-head">임대차 법령 질문 <span class="ask-sub" id="ask-sub">사이트에 정리된 조문과 대법원 판례를 먼저 보고 답해요.</span></div>
+                <div class="ask-head">임대차 법령 질문 <span class="ask-sub" id="ask-sub">사이트에 정리된 법령과 법제처에서 관련 조문·판례를 찾아 답해요.</span></div>
                 <div class="ask-box">
                     <textarea id="ask-input" maxlength="300" rows="3" placeholder="예: 집주인이 월세를 올려 달라는데 얼마까지 올릴 수 있나요?"></textarea>
                     <div class="ask-row">
@@ -3291,26 +3295,34 @@ const LawAsk = (() => {
     function render(r) {
         const out = [];
         const g = r.grounds || [], p = r.precedents || [];
-        out.push('<div class="ask-sec"><div class="ask-sec-title">1. 근거 조문</div>' +
-            (g.length ? g.map(x => card(x.title, x.url, kindLabel(x), x.text)).join('') : '<div class="ask-none">관련 조문을 찾지 못했어요.</div>') + '</div>');
-        const lower = p.length && p.every(x => x.level === 'lower');
-        out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '2. 관련 판례 (하급심 참고, 최신순)' : '2. 관련 대법원 판례 (최신순)') + '</div>' +
-            (lower ? '<div class="ask-lower-note">맞는 대법원 판례가 없어 고등법원·지방법원 판결을 참고로 보여 드려요. 확정된 기준은 아니에요.</div>' : '') +
-            (p.length ? p.map(x => x.level === 'lower' ? card(precTitle(x), x.url, '하급심 참고', x.text, 'lower') : card(precTitle(x), x.url, '판례', x.text)).join('') : '<div class="ask-none">자료에 관련 판례가 없어요.</div>') + '</div>');
-        let interp;
         const web = r.web || [];
         // [웹N] 표시를 그 누리집으로 가는 링크로 바꿔요
         const withCites = t => escapeHtml(t).replace(/\[웹(\d+)\]/g, (m, n) => {
             const w = web[Number(n) - 1];
             return w && safeUrl(w.url) ? `<a class="ask-cite" href="${escapeHtml(w.url)}" target="_blank" rel="noopener" title="${escapeHtml(w.title)}">[웹${n}]</a>` : m;
         });
-        if (r.status === 'ok') interp = `<div class="ask-answer">${withCites(r.answer)}</div>`;
-        else if (r.status === 'no_ground') interp = '<div class="ask-answer">근거 없음</div>';
-        else interp = '<div class="ask-none">해석은 이번에 보여 드리지 못했어요.</div>';
-        out.push('<div class="ask-sec"><div class="ask-sec-title">3. 해석</div>' + interp + '</div>');
-        if (r.status === 'ok' && web.length) {
-            out.push('<div class="ask-sec"><div class="ask-sec-title">4. 웹 검색 출처</div>' + web.map((w, i) => safeUrl(w.url)
-                ? `<div class="ask-web"><span class="ask-kind">웹${i + 1}</span><a href="${escapeHtml(w.url)}" target="_blank" rel="noopener">${escapeHtml(w.title)}</a> <span class="ask-host">${escapeHtml(new URL(w.url).hostname)}</span></div>` : '').join('') + '</div>');
+        const lower = p.length && p.every(x => x.level === 'lower');
+        const groundsHtml = g.length ? g.map(x => card(x.title, x.url, kindLabel(x), x.text)).join('') : '<div class="ask-none">관련 조문을 찾지 못했어요.</div>';
+        const precsHtml = (lower ? '<div class="ask-lower-note">맞는 대법원 판례가 없어 고등법원·지방법원 판결을 참고로 보여 드려요. 확정된 기준은 아니에요.</div>' : '') +
+            (p.length ? p.map(x => x.level === 'lower' ? card(precTitle(x), x.url, '하급심 참고', x.text, 'lower') : card(precTitle(x), x.url, '판례', x.text)).join('') : '<div class="ask-none">자료에 관련 판례가 없어요.</div>');
+        const webHtml = (r.status === 'ok' && web.length) ? '<div class="ask-sec"><div class="ask-sec-title">웹 검색 출처</div>' + web.map((w, i) => safeUrl(w.url)
+            ? `<div class="ask-web"><span class="ask-kind">웹${i + 1}</span><a href="${escapeHtml(w.url)}" target="_blank" rel="noopener">${escapeHtml(w.title)}</a> <span class="ask-host">${escapeHtml(new URL(w.url).hostname)}</span></div>` : '').join('') + '</div>' : '';
+        if (r.status === 'ok' && r.parts) {
+            // OpenAI 답: 1 현행 법령 → 2 예상되는 결과 → 3 AI 첨언, 그 아래 참고한 조문·판례
+            const part = (title, text, cls) => `<div class="ask-part${cls ? ' ' + cls : ''}"><div class="ask-part-title">${title}</div><div class="ask-answer">${withCites(text)}</div></div>`;
+            out.push('<div class="ask-sec">' + part('1. 현행 법령', r.parts.law) + part('2. 예상되는 결과', r.parts.outcome) + part('3. AI 첨언', r.parts.extra, 'extra') + '</div>');
+            out.push('<div class="ask-sec"><div class="ask-sec-title">참고한 조문</div>' + groundsHtml + '</div>');
+            out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '참고한 판례 (하급심 참고, 최신순)' : '참고한 대법원 판례 (최신순)') + '</div>' + precsHtml + '</div>');
+            out.push(webHtml);
+        } else {
+            out.push('<div class="ask-sec"><div class="ask-sec-title">1. 근거 조문</div>' + groundsHtml + '</div>');
+            out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '2. 관련 판례 (하급심 참고, 최신순)' : '2. 관련 대법원 판례 (최신순)') + '</div>' + precsHtml + '</div>');
+            let interp;
+            if (r.status === 'ok') interp = `<div class="ask-answer">${withCites(r.answer)}</div>`;
+            else if (r.status === 'no_ground') interp = '<div class="ask-answer">근거 없음</div>';
+            else interp = '<div class="ask-none">해석은 이번에 보여 드리지 못했어요.</div>';
+            out.push('<div class="ask-sec"><div class="ask-sec-title">3. 해석</div>' + interp + '</div>');
+            out.push(webHtml);
         }
         out.push(`<div class="ask-sec"><div class="ask-notice">${escapeHtml(r.notice || '')}</div></div>`);
         $('ask-result').innerHTML = out.join('');

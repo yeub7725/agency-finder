@@ -1,7 +1,9 @@
 // 법령 질문창 서버 기능 (Vercel).
 // AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
-//   LLM_PROVIDER   : openai | google | openrouter
-//                    (비워 두면 OPENAI_API_KEY 가 있을 때 openai, 없으면 google)
+//   LLM_PROVIDER   : openai | anthropic | google | openrouter
+//                    (비워 두면 OPENAI_API_KEY 가 있을 때 openai, 없고 ANTHROPIC_API_KEY 가 있으면 anthropic, 둘 다 없으면 google)
+//   ANTHROPIC_API_KEY : anthropic 을 쓸 때 Claude API 키. 같은 자료와 같은 세 부분 형식으로 Claude가 답해요
+//                    (모델·effort 설정은 lib/claudeAsk.js 위쪽 설명, 기본 claude-sonnet-5-5)
 //   OPENAI_API_KEY : openai 를 쓸 때 키. 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 보내고,
 //                    1 현행 법령 → 2 예상 결과 → 3 AI 첨언 순서로 답해요 (웹 검색은 WEB_SEARCH=on 일 때만)
 //                    (모델·웹 검색 설정은 lib/openaiAsk.js 위쪽 설명)
@@ -17,6 +19,7 @@ const { pdfDocs, mergeLaws, lawMcpMode, buildPdfIndex } = require('../lib/pdfLaw
 const QC = require('../lib/queryCheck');
 const lawRef = require('../lib/lawRef');
 const embed = require('../lib/embed');
+const claude = require('../lib/claudeAsk');
 const { expand } = require('../lib/lawSearch');
 
 // 올린 법령 중 이 사이트(임대차)에 중요한 법일수록 점수를 더 줘요 (0~3)
@@ -57,7 +60,8 @@ const PROVIDERS = {
 // 웹 검색은 이 공공기관 누리집 안에서만 해요 (WEB_SEARCH_DOMAINS 로 바꿀 수 있어요)
 const WEB_DOMAINS = ['law.go.kr', 'easylaw.go.kr', 'scourt.go.kr', 'klac.or.kr', 'reb.or.kr', 'molit.go.kr', 'khug.or.kr', 'lh.or.kr', 'gov.kr', 'korea.kr', 'moj.go.kr', 'moleg.go.kr', 'iros.go.kr', 'seoul.go.kr'];
 function llmConfig(env = process.env) {
-    const name = String(env.LLM_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : 'google')).trim().toLowerCase();
+    const name = String(env.LLM_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : env.ANTHROPIC_API_KEY ? 'anthropic' : 'google')).trim().toLowerCase();
+    if (name === 'anthropic') return Object.assign(claude.answerConfig(env), { base: 'https://api.anthropic.com' });
     if (name === 'openai') {
         const o = openaiConfig(Object.assign({}, env, { OPENAI_API_KEY: env.OPENAI_API_KEY || env.LLM_API_KEY || '' }), WEB_DOMAINS);
         return Object.assign({ provider: 'openai', base: 'https://api.openai.com/v1' }, o);
@@ -255,7 +259,7 @@ function unknownCases(answer, precedents, grounds) {
 
 const pub = d => ({ title: d.title, url: d.url || '', text: d.text, tab: d.tab || '', case_no: d.case_no || '', decided: d.decided || '', court: d.court || '', level: d.level || '', from: d.from || '', how: d.how || '' });
 
-// OpenAI: 사이트 자료(조문·판례)를 먼저 주고, 모자라면 웹 검색까지 해서 답해요
+// OpenAI·Claude: 사이트 자료(조문·판례)를 먼저 주고 답해요 (OpenAI는 WEB_SEARCH=on 이면 웹 검색까지). 지시문·형식은 둘이 같아요
 async function answerOpenAI(send, question, grounds, precedents, cfg, refer) {
     grounds = landlordOrder(question, grounds);
     const base = { grounds: grounds.map(pub), precedents: precedents.map(pub), web: [] };
@@ -267,11 +271,12 @@ async function answerOpenAI(send, question, grounds, precedents, cfg, refer) {
     let r;
     try {
         const req = buildOpenAIRequest(question, grounds, precedents, cfg.web, refer);
-        r = await askOpenAI(Object.assign(req, { cfg, timeoutMs: 40000 }));
+        r = await (cfg.provider === 'anthropic' ? claude.askClaude : askOpenAI)(Object.assign(req, { cfg, timeoutMs: 40000 }));
     } catch (e) {
         console.error(e.message);
         const busy = e.status === 429;
-        return send(200, Object.assign(base, { status: 'ai_error', answer: '', notice: busy ? 'AI 사용 한도에 닿았어요. 찾은 근거만 보여 드려요.' : 'AI 답을 받지 못했어요. 찾은 근거만 보여 드려요.' }));
+        const notice = e.code === 'refusal' ? 'AI가 이 질문에는 답하지 않았어요. 찾은 근거만 보여 드려요.' : busy ? 'AI 사용 한도에 닿았어요. 찾은 근거만 보여 드려요.' : 'AI 답을 받지 못했어요. 찾은 근거만 보여 드려요.';
+        return send(200, Object.assign(base, { status: 'ai_error', answer: '', notice }));
     }
     const answer = r.answer;
     const web = r.web.slice(0, 8);
@@ -327,7 +332,8 @@ async function handler(req, res) {
         }
     }
     // 비슷하지만 똑같지는 않은 묶음: AI 키가 없으면 검토된 대표 답을 그대로, 있으면 그 답을 참고로 다듬어요
-    if (!pre.reused && pre.refer && !(cfg.provider === 'openai' && cfg.key)) { pre.reused = pre.refer.rec; pre.score = pre.refer.score; }
+    const smart = (cfg.provider === 'openai' || cfg.provider === 'anthropic') && cfg.key;
+    if (!pre.reused && pre.refer && !smart) { pre.reused = pre.refer.rec; pre.score = pre.refer.score; }
     if (pre.reused) {
         const payload = LOG.reusePayload(pre.reused, splitParts);
         payload.log_no = pre.no;
@@ -349,7 +355,7 @@ async function handler(req, res) {
     try { found = await retrieveAll(question, pre); } catch (e) { console.error(e); return send(500, { status: 'error', message: '법령 자료를 읽지 못했어요.' }); }
     found = await withLive(question, found);
     const { grounds, precedents } = found;
-    if (cfg.provider === 'openai') return answerOpenAI(send, question, grounds, precedents, cfg, pre.refer);
+    if (cfg.provider === 'openai' || cfg.provider === 'anthropic') return answerOpenAI(send, question, grounds, precedents, cfg, pre.refer);
     if (!grounds.length && !precedents.length) {
         return send(200, { status: 'no_ground', grounds: [], precedents: [], web: [], answer: '근거 없음', notice: QC.NOT_FOUND });
     }

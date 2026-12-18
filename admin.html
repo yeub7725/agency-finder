@@ -128,7 +128,8 @@
         <ul>
           <li><strong>수정여부</strong>는 <strong>그대로</strong>, <strong>수정</strong>, <strong>쓰지 않음</strong> 중 하나를 적어요. 비워 두면 아직 안 본 것으로 둬요.</li>
           <li><strong>그대로</strong>나 <strong>수정</strong>(고친 답을 적은 것)으로 정한 질문과 아주 비슷한 질문이 다시 오면, 법령을 다시 찾지 않고 그 답을 보여 줘요. 수정이면 고친 답을 보여 줘요.</li>
-          <li>고친 답을 [현행 법령], [예상 결과], [AI 첨언] 제목으로 나눠 적으면 사이트에서도 세 칸으로 나뉘어 보여요. 제목 없이 적으면 한 덩어리로 보여요.</li>
+          <li>고친 답을 제목으로 나눠 적으면 사이트에서도 칸으로 나뉘어 보여요. rebp-3은 [상황 정리], [제출 안내], rebp-4는 [참고한 조문], [AI 내용 안내] 제목을 줄 맨 앞에 적어요. 예전 세 칸 제목도 그대로 보여요. 제목 없이 적으면 한 덩어리로 보여요.</li>
+          <li><strong>분류</strong>는 질문을 나눠 볼 때 써요. rebp-3은 AI가 정리한 역할 · 자료 카테고리 · 묻는 것, rebp-4는 답에 참고한 조문이에요. 근거 칸 위와 엑셀 분류 칸에 보여요.</li>
           <li>엑셀은 지금 고른 탭(사이트)의 기록만 내려받고 올려요. 다른 사이트 엑셀을 올리면 번호를 못 찾는다고 나와요. 엑셀을 올리면 <strong>번호</strong>로 기록을 찾아 <strong>수정여부·고친 답·메모</strong> 세 칸만 바꿔요. 다른 칸을 고쳐도 반영되지 않고, 내려받은 뒤 새로 쌓인 질문도 그대로 있어요. 새 질문은 다시 내려받아 주세요.</li>
           <li>엑셀에서 손대지 않은 줄은 올려도 바꾸지 않아요. 같은 줄을 두 사람이 고쳐서 올리면 <strong>나중에 올린 쪽</strong>이 남으니, 사람마다 맡을 번호를 나눠 주세요.</li>
           <li><strong>고친 근거</strong>에는 이 질문에 맞는 조문을 한 줄에 법 하나씩 적어요. 예: <code>주택임대차보호법 제3조의2, 제8조</code>. 비슷한 질문이 오면 이 조문을 근거 맨 앞에 붙여요. 같은 상황이 자주 나오면 <strong>사전에 추가</strong>를 눌러 상황 사전으로 옮기면 더 정확해요.</li>
@@ -150,7 +151,7 @@
         <label id="n-screen-wrap">화면 <select id="n-screen"></select></label>
         <label>근거 조문 (선택) <textarea id="n-laws" placeholder="한 줄에 법 하나. 예: 부동산 거래신고 등에 관한 법률 제6조"></textarea></label>
         <label class="wide">질문 <textarea id="n-q" placeholder="사람들이 실제로 묻는 말투로 적어 주세요. 예: 증빙자료 제출 기한을 늘릴 수 있나요?"></textarea></label>
-        <label class="wide">답 <textarea id="n-a" placeholder="그냥 적으면 한 덩어리로 보여요. 세 칸으로 나누려면 [현행 법령], [예상 결과], [AI 첨언] 제목을 줄 맨 앞에 적어 주세요."></textarea></label>
+        <label class="wide">답 <textarea id="n-a" placeholder="그냥 적으면 한 덩어리로 보여요. 칸으로 나누려면 rebp-3은 [상황 정리], [제출 안내], rebp-4는 [참고한 조문], [AI 내용 안내] 제목을 줄 맨 앞에 적어 주세요."></textarea></label>
         <label class="wide">메모 (선택) <textarea id="n-memo" style="min-height:40px"></textarea></label>
       </div>
       <div class="tools" style="margin-top:10px">
@@ -190,7 +191,7 @@
       <div class="pager"><button class="btn sub" id="prev" type="button">이전</button><span id="page"></span><button class="btn sub" id="next" type="button">다음</button><span class="guide">최신 기록부터 50건씩 보여요. 이 화면에서 바로 고치고 저장할 수도 있어요.</span></div>
       <div class="wrap"><table>
         <colgroup><col style="width:90px"><col style="width:92px"><col style="width:80px"><col style="width:14%"><col style="width:14%"><col style="width:20%"><col style="width:110px"><col style="width:14%"><col style="width:12%"><col style="width:9%"><col style="width:74px"></colgroup>
-        <thead><tr><th>번호</th><th>시간</th><th>화면</th><th>질문</th><th>근거</th><th>답변</th><th>수정여부</th><th>고친 답</th><th>고친 근거</th><th>메모</th><th></th></tr></thead>
+        <thead><tr><th>번호</th><th>시간</th><th>화면</th><th>질문</th><th>분류 · 근거</th><th>답변</th><th>수정여부</th><th>고친 답</th><th>고친 근거</th><th>메모</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
     </section>
@@ -313,7 +314,7 @@
   var site = SITES[sessionStorage.getItem('qlog-site')] ? sessionStorage.getItem('qlog-site') : 'r4';
   var XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
   var RESULT = { manual: '직접 등록', ok: '답함', reused: '검토된 답 다시 씀', no_ground: '근거 없음', ai_error: 'AI 오류', no_key: 'AI 키 없음', blocked: '숨김(판례 번호)' };
-  var COLS = ['번호', '시간', '화면', '질문', '근거', '답변', '결과', '가져온 기록', '수정여부', '고친 답', '고친 근거', '메모', '확인값'];
+  var COLS = ['번호', '시간', '화면', '질문', '분류', '근거', '답변', '결과', '가져온 기록', '수정여부', '고친 답', '고친 근거', '메모', '확인값'];
   var DCOLS = ['번호', '상황 낱말', '조문', '메모', '사용', '확인값'];
   var NCOLS = ['화면', '질문', '답', '근거 조문', '메모'];
   // rebp-3은 탭(화면)마다 답을 따로 둘 수 있어요. 모든 화면 = 어느 탭에서 물어도 나감
@@ -337,6 +338,17 @@
     var s = Array.prototype.slice.call(arguments).map(function (v) { return String(v == null ? '' : v).trim(); }).join('\u0001'), h = 0x811c9dc5;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return ('0000000' + h.toString(16)).slice(-8);
+  }
+  // 분류: rebp-3은 상황 정리(역할 · 자료 카테고리), rebp-4는 참고한 조문 (예전 기록은 근거 칸에서 만들어요)
+  function catText(r) {
+    if (r.cat) return r.cat;
+    var seen = [];
+    (r.grounds || []).forEach(function (g) {
+      var m = /^(.+?)\s*(제\d+조(?:의\d+)?)/.exec(String(g.t || '').replace(/\s*\(.*?\)\s*/g, ' ').trim());
+      var k = m ? m[1].trim() + ' ' + m[2] : '';
+      if (k && seen.indexOf(k) < 0) seen.push(k);
+    });
+    return seen.slice(0, 3).join(', ');
   }
   function groundsText(r) { return (r.grounds || []).map(function (g) { var w = [g.f, g.h].filter(Boolean).join(' · '); return '· ' + g.t + (w ? ' (' + w + ')' : ''); }).join('\n'); }
   function unknownText(list) { return (list || []).map(function (u) { return u.id + ': ' + u.refs.join(', '); }).join('\n'); }
@@ -396,7 +408,7 @@
     tr.appendChild(el('td', null, r.at));
     tr.appendChild(el('td', null, screenName(r.screen)));
     var q = el('td'); q.appendChild(el('div', 'clip', r.question)); tr.appendChild(q);
-    var g = el('td'); g.appendChild(el('div', 'clip', groundsText(r))); tr.appendChild(g);
+    var g = el('td'); if (catText(r)) g.appendChild(el('span', 'tag', '분류 · ' + catText(r))); g.appendChild(el('div', 'clip', groundsText(r))); tr.appendChild(g);
     var a = el('td');
     var tag = el('span', 'tag' + (r.result === 'reused' ? ' reused' : /error|blocked|no_key/.test(r.result) ? ' warn' : ''), RESULT[r.result] || r.result);
     a.appendChild(tag);
@@ -480,16 +492,17 @@
       var XLSX = x[0];
       var rows = scope === 'open' ? all.filter(function (r) { return !r.status; }) : all;
       var aoa = [COLS].concat(rows.map(function (r) {
-        return [r.no, r.at, screenName(r.screen), r.question, groundsText(r), r.answer || '', RESULT[r.result] || r.result, r.reused_from || '', r.status || '', r.fixed || '', r.laws_fixed || '', r.memo || '', mark(r.status, r.fixed, r.memo, r.laws_fixed)].map(cell);
+        return [r.no, r.at, screenName(r.screen), r.question, catText(r), groundsText(r), r.answer || '', RESULT[r.result] || r.result, r.reused_from || '', r.status || '', r.fixed || '', r.laws_fixed || '', r.memo || '', mark(r.status, r.fixed, r.memo, r.laws_fixed)].map(cell);
       }));
       var ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [10, 19, 10, 40, 40, 70, 14, 12, 10, 60, 36, 30, 10].map(function (w) { return { wch: w }; });
-      ws['!autofilter'] = { ref: 'A1:M' + aoa.length };
+      ws['!cols'] = [10, 19, 10, 40, 30, 40, 70, 14, 12, 10, 60, 36, 30, 10].map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A1:N' + aoa.length };
       var help = XLSX.utils.aoa_to_sheet([
         ['칸', '설명'],
         ['번호', '기록을 찾는 열쇠예요. 바꾸지 마세요.'],
         ['수정여부', '그대로 / 수정 / 쓰지 않음 중 하나. 비우면 안 본 것으로 둬요.'],
-        ['고친 답', '수정일 때 사이트에 보여 줄 답. [현행 법령] [예상 결과] [AI 첨언] 제목으로 나누면 세 칸으로 보여요.'],
+        ['고친 답', '수정일 때 사이트에 보여 줄 답. rebp-3은 [상황 정리] [제출 안내], rebp-4는 [참고한 조문] [AI 내용 안내] 제목으로 나누면 칸으로 나뉘어 보여요.'],
+        ['분류', '질문을 나눠 볼 때 쓰는 칸이에요. rebp-3은 역할 · 자료 카테고리 · 묻는 것, rebp-4는 참고한 조문이에요. 올릴 때 읽지 않아요.'],
         ['고친 근거', '이 질문에 맞는 조문. 한 줄에 법 하나, 조는 쉼표로 (예: 주택임대차보호법 제3조의2, 제8조). 비슷한 질문이 오면 이 조문을 먼저 붙여요.'],
         ['메모', '자유롭게 적어요. 사이트에는 안 보여요.'],
         ['근거 칸 괄호', '그 조문을 고른 까닭: 상황 사전 / 고친 근거 / 뜻(뜻으로 찾기 점수) / 키워드(Claude 조문 키워드 점수) / 낱말(낱말 맞추기 점수).'],
@@ -631,14 +644,14 @@
     var out = $('n-result');
     needXlsx().then(function (XLSX) {
       var ex = site === 'r3' ? ['매수인', '자금조달 관련 소명서는 언제까지 내야 하나요?', '받으신 공문에 적힌 제출 기한까지 내 주시면 돼요.', '부동산 거래신고 등에 관한 법률 제6조', '예시 줄은 지우고 쓰세요']
-        : ['모든 화면', '전세 보증금을 못 돌려받으면 어떻게 하나요?', '[현행 법령]\n…\n[예상 결과]\n…\n[AI 첨언]\n…', '주택임대차보호법 제3조의2', '예시 줄은 지우고 쓰세요'];
+        : ['모든 화면', '전세 보증금을 못 돌려받으면 어떻게 하나요?', '[참고한 조문]\n…\n[AI 내용 안내]\n…', '주택임대차보호법 제3조의2', '예시 줄은 지우고 쓰세요'];
       var ws = XLSX.utils.aoa_to_sheet([NCOLS, ex]);
       ws['!cols'] = [12, 45, 70, 40, 24].map(function (w) { return { wch: w }; });
       var help = XLSX.utils.aoa_to_sheet([
         ['칸', '설명'],
         ['화면', site === 'r3' ? '모든 화면, 매도인, 법인(매도), 매수인, 법인(매수), 중개사 중 하나. 비우면 모든 화면이에요.' : '비워 두거나 모든 화면이라고 적어요.'],
         ['질문', '사람들이 실제로 묻는 말투로 적어요. 이 질문과 아주 비슷한 질문이 오면 답이 나가요.'],
-        ['답', '그냥 적으면 한 덩어리로 보여요. 세 칸으로 나누려면 [현행 법령], [예상 결과], [AI 첨언] 제목을 줄 맨 앞에 적어요. (셀 안 줄바꿈은 Alt+Enter)'],
+        ['답', '그냥 적으면 한 덩어리로 보여요. 칸으로 나누려면 rebp-3은 [상황 정리], [제출 안내], rebp-4는 [참고한 조문], [AI 내용 안내] 제목을 줄 맨 앞에 적어요. (셀 안 줄바꿈은 Alt+Enter)'],
         ['근거 조문', '선택. 한 줄에 법 하나, 조는 쉼표로. 답 아래 참고한 법령으로 보여요.'],
         ['메모', '선택. 사이트에는 안 보여요.'],
         ['한 번에', '500줄까지. 같은 질문을 두 번 올리면 두 개로 등록되니, 고칠 때는 질문 기록 엑셀에서 고쳐 주세요.']

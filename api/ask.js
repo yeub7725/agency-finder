@@ -2,10 +2,10 @@
 // AI 서비스는 Vercel 환경변수로만 정해요. 키는 페이지와 저장소에 넣지 않아요.
 //   LLM_PROVIDER   : openai | anthropic | google | openrouter
 //                    (비워 두면 OPENAI_API_KEY 가 있을 때 openai, 없고 ANTHROPIC_API_KEY 가 있으면 anthropic, 둘 다 없으면 google)
-//   ANTHROPIC_API_KEY : anthropic 을 쓸 때 Claude API 키. 같은 자료와 같은 세 부분 형식으로 Claude가 답해요
+//   ANTHROPIC_API_KEY : anthropic 을 쓸 때 Claude API 키. 같은 자료와 같은 두 부분 형식으로 Claude가 답해요
 //                    (모델·effort 설정은 lib/claudeAsk.js 위쪽 설명, 기본 claude-sonnet-5-5)
 //   OPENAI_API_KEY : openai 를 쓸 때 키. 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 보내고,
-//                    1 현행 법령 → 2 예상 결과 → 3 AI 첨언 순서로 답해요 (웹 검색은 WEB_SEARCH=on 일 때만)
+//                    참고한 조문 → AI 내용 안내 두 부분으로 짧게 답해요 (웹 검색은 WEB_SEARCH=on 일 때만)
 //                    (모델·웹 검색 설정은 lib/openaiAsk.js 위쪽 설명)
 //   LLM_API_KEY    : google·openrouter 를 쓸 때 그 서비스에서 만든 키
 //   LLM_MODEL      : (선택) google·openrouter 모델 이름을 바꿀 때만
@@ -76,7 +76,7 @@ function llmConfig(env = process.env) {
     };
 }
 const NOTICE = '이 답은 사이트에 정리된 법령과 판례만 보고 만든 참고용 안내예요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
-const NOTICE_AI = '이 답은 사이트에 정리된 법령과 법제처에서 찾은 조문·판례를 보고 만든 참고용 안내예요. 3번 AI 첨언은 법령 밖의 조언이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
+const NOTICE_AI = '이 답은 사이트에 정리된 법령과 법제처에서 찾은 조문·판례를 보고 만든 참고용 안내예요. AI 내용 안내는 조문을 읽고 정리한 설명이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 const NOTICE_WEB = '이 답은 사이트에 정리된 법령과 판례를 먼저 보고, 부족한 부분은 공공기관 누리집을 검색해 보충한 참고용 안내예요. [웹] 표시는 검색한 누리집에서 가져온 내용이에요. 법률 자문이 아니니, 실제 사건은 대한법률구조공단(132)이나 변호사와 상담해 주세요.';
 
 let cache = null;
@@ -192,7 +192,7 @@ function buildMessages(question, grounds, precedents) {
     return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-// OpenAI 용: 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 주고, 세 부분(현행 법령 → 예상 결과 → AI 첨언)으로 답하게 해요
+// OpenAI 용: 사이트 법령 + 법제처에서 찾은 조문·판례를 질문과 함께 주고, 두 부분(참고한 조문 → AI 내용 안내)으로 짧게 답하게 해요
 function buildOpenAIRequest(question, grounds, precedents, web, refer) {
     const src = [];
     grounds.forEach((g, i) => src.push(`[근거${i + 1}] ${g.title}\n${g.text}`));
@@ -202,7 +202,7 @@ function buildOpenAIRequest(question, grounds, precedents, web, refer) {
     const rules = [
         '너는 한국 주택·상가 임대차 법률 정보를 쉽게 풀어 주는 도우미야.',
         '아래 [근거]·[판례]는 사이트에 정리된 법령과 법제처에서 질문에 맞춰 찾은 조문·판례야. 이 자료를 바탕으로 답해. 자료에서 가져온 문장마다 [근거1], [판례1], [하급심참고1]처럼 붙여.',
-        web ? '자료만으로 모자랄 때만 웹 검색으로 보충하고, 웹에서 가져온 문장에는 출처 링크를 달아.' : '[현행 법령]과 [예상 결과]에는 자료에 없는 내용을 쓰지 마.',
+        web ? '자료만으로 모자랄 때만 웹 검색으로 보충하고, 웹에서 가져온 문장에는 출처 링크를 달아.' : '자료에 없는 내용은 쓰지 말고, 자료로 확인되지 않는 부분은 찾지 못했다고 밝혀.',
         '판례 번호는 [판례]·[하급심참고] 자료에 있는 것만 써. 조문 번호·숫자·기간은 자료에 적힌 것만 쓰고 절대 지어내지 마.',
         '근거끼리 내용이 부딪치면 가장 최근 대법원 판례를 따르고 그렇게 했다고 밝혀. [하급심참고]는 확정된 기준이 아니니 "하급심 판결로 참고 사례"라고 밝혀.',
         landlordRules(question, grounds),
@@ -214,7 +214,7 @@ function buildOpenAIRequest(question, grounds, precedents, web, refer) {
     return { instructions: rules + (ref ? '\n' + REFER_RULE : ''), input };
 }
 // 담당자가 검토한 비슷한 질문의 대표 답을 참고 자료로 붙여요 (질문 묶음, lib/qlog.js)
-const REFER_RULE = '[검토된 비슷한 질문]은 담당자가 확인한 답이야. 새 질문과 뜻이 같으면 그 답을 바탕으로, 다른 점만 고쳐서 같은 형식으로 답해. 그 답과 자료에 없는 내용은 덧붙이지 마.';
+const REFER_RULE = '[검토된 비슷한 질문]은 담당자가 확인한 답이야. 새 질문과 뜻이 같으면 그 답을 바탕으로, 다른 점만 고쳐서 위에 정한 두 부분 형식으로 답해. 그 답과 자료에 없는 내용은 덧붙이지 마.';
 function referText(refer) {
     if (!refer || !String(refer.answer || '').trim()) return '';
     return `\n\n[검토된 비슷한 질문] (${refer.no})\n질문: ${refer.q}\n답: ${refer.answer}`;

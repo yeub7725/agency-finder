@@ -458,6 +458,8 @@
 .ask-part.extra { border-left-color: #94a3b8; }
 .ask-part-title { font-size: 13px; font-weight: 900; color: #1e293b; margin-bottom: 3px; }
 .ask-part .ask-answer { border-left: none; padding: 0; }
+.ask-raw summary { cursor: pointer; list-style: revert; }
+.ask-raw[open] summary { margin-bottom: 8px; }
 .ask-cite { color: var(--gov-blue); font-size: 12px; font-weight: 700; text-decoration: none; vertical-align: super; }
 .ask-cite:hover { text-decoration: underline; }
 .ask-web { font-size: 13px; line-height: 1.6; margin-bottom: 4px; }
@@ -3303,7 +3305,7 @@ const LawAsk = (() => {
         const withCites = t => escapeHtml(t).replace(/\[웹(\d+)\]/g, (m, n) => {
             const w = web[Number(n) - 1];
             return w && safeUrl(w.url) ? `<a class="ask-cite" href="${escapeHtml(w.url)}" target="_blank" rel="noopener" title="${escapeHtml(w.title)}">[웹${n}]</a>` : m;
-        });
+        }).replace(/\[(근거|판례|하급심참고)(\d+)\]/g, '<span class="ask-cite">[$1$2]</span>');
         const lower = p.length && p.every(x => x.level === 'lower');
         const groundsHtml = g.length ? g.map(x => card(x.title, x.url, kindLabel(x), x.text)).join('') : '<div class="ask-none">관련 조문을 찾지 못했어요.</div>';
         const precsHtml = (lower ? '<div class="ask-lower-note">맞는 대법원 판례가 없어 고등법원·지방법원 판결을 참고로 보여 드려요. 확정된 기준은 아니에요.</div>' : '') +
@@ -3311,11 +3313,18 @@ const LawAsk = (() => {
         const webHtml = (r.status === 'ok' && web.length) ? '<div class="ask-sec"><div class="ask-sec-title">웹 검색 출처</div>' + web.map((w, i) => safeUrl(w.url)
             ? `<div class="ask-web"><span class="ask-kind">웹${i + 1}</span><a href="${escapeHtml(w.url)}" target="_blank" rel="noopener">${escapeHtml(w.title)}</a> <span class="ask-host">${escapeHtml(new URL(w.url).hostname)}</span></div>` : '').join('') + '</div>' : '';
         if (r.status === 'ok' && r.parts) {
-            // OpenAI 답: 1 현행 법령 → 2 예상되는 결과 → 3 AI 첨언, 그 아래 참고한 조문·판례
             const part = (title, text, cls) => `<div class="ask-part${cls ? ' ' + cls : ''}"><div class="ask-part-title">${title}</div><div class="ask-answer">${withCites(text)}</div></div>`;
-            out.push('<div class="ask-sec">' + part('1. 현행 법령', r.parts.law) + part('2. 예상되는 결과', r.parts.outcome) + part('3. AI 첨언', r.parts.extra, 'extra') + '</div>');
-            out.push('<div class="ask-sec"><div class="ask-sec-title">참고한 조문</div>' + groundsHtml + '</div>');
-            out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '참고한 판례 (하급심 참고, 최신순)' : '참고한 대법원 판례 (최신순)') + '</div>' + precsHtml + '</div>');
+            if (r.parts.info != null) {
+                // 새 답: 참고한 조문 → AI 내용 안내 (조문·판례 원문은 접어 둠)
+                out.push('<div class="ask-sec">' + part('참고한 조문', r.parts.law) + part('AI 내용 안내', r.parts.info, 'extra') + '</div>');
+                out.push('<details class="ask-sec ask-raw"><summary class="ask-sec-title">조문·판례 원문 보기</summary>' + groundsHtml +
+                    '<div class="ask-sec-title">' + (lower ? '판례 (하급심 참고, 최신순)' : '대법원 판례 (최신순)') + '</div>' + precsHtml + '</details>');
+            } else {
+                // 예전에 검토된 답: 1 현행 법령 → 2 예상되는 결과 → 3 AI 첨언
+                out.push('<div class="ask-sec">' + part('1. 현행 법령', r.parts.law) + part('2. 예상되는 결과', r.parts.outcome) + part('3. AI 첨언', r.parts.extra, 'extra') + '</div>');
+                out.push('<div class="ask-sec"><div class="ask-sec-title">참고한 조문</div>' + groundsHtml + '</div>');
+                out.push('<div class="ask-sec"><div class="ask-sec-title">' + (lower ? '참고한 판례 (하급심 참고, 최신순)' : '참고한 대법원 판례 (최신순)') + '</div>' + precsHtml + '</div>');
+            }
             out.push(webHtml);
         } else {
             out.push('<div class="ask-sec"><div class="ask-sec-title">1. 근거 조문</div>' + groundsHtml + '</div>');
